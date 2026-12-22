@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vytrix-dashboard
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node VYTRIX_Relay_Server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VYTRIX_DASHBOARD_URL
+        value: https://vytrix-dashboard-wvse.onrender.com/

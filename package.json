@@ -1,0 +1,16 @@
+{
+  "name": "vytrix-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted VYTRIX Dashboard and relay server",
+  "main": "VYTRIX_Relay_Server.js",
+  "scripts": {
+    "start": "node VYTRIX_Relay_Server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}
