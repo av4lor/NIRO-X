@@ -2,10 +2,10 @@
   "name": "vytrix-dashboard",
   "version": "1.0.0",
   "private": true,
-  "description": "Self-hosted VYTRIX Dashboard and relay server",
-  "main": "VYTRIX_Relay_Server.js",
+  "description": "Self-hosted mist-v4 Dashboard and relay server",
+  "main": "mist-v4-relay-server.js",
   "scripts": {
-    "start": "node VYTRIX_Relay_Server.js"
+    "start": "node mist-v4-relay-server.js"
   },
   "engines": {
     "node": ">=18"

@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm install
-    startCommand: node VYTRIX_Relay_Server.js
+    startCommand: node mist-v4-relay-server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV

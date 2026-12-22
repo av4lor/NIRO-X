@@ -1,0 +1,1877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mist-v4 Dashboard</title>
+<style>
+  :root {
+    --bg0: #0a0710;
+    --pn: #161022;
+    --c1: #1a1330;
+    --c2: #241b3a;
+    --c3: #2a2140;
+    --bd: #3a2a55;
+    --am: #ffc23d;
+    --am2: #ff8a1f;
+    --vi: #9b5cff;
+    --ln: #ffbe46;
+    --tx: #f7efe0;
+    --mu: #9a8fae;
+    --rd: #ff5d6c;
+    --gn: #6dffb0; --bb:#ececef; --bi:#0b0b0c; --hi:#fff; --ac:#d9d9dd; --s1:#fff; --s2:#9c9ca4; --s3:#4a4a50;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg0);
+    color: var(--tx);
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+  }
+  aside, main { position: relative; z-index: 1; }
+  aside {
+    width: 224px;
+    background: color-mix(in srgb, var(--pn) 84%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-right: 1px solid var(--bd);
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 900; padding: 6px 8px 12px;
+    letter-spacing: 1px; border-bottom: 1px solid var(--bd); margin-bottom: 6px;
+  }
+  .brand .vlogo {
+    width: 26px; height: 26px; border: 1.5px solid var(--am); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--c1) 80%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--am) 35%, transparent);
+  }
+  .brand .vlogo svg { width: 16px; height: 16px; animation: vspin 8s linear infinite; }
+  @keyframes vspin { to { transform: rotate(360deg); } }
+  .brand span { color: var(--am); }
+  .nav-btn {
+    width: 100%; text-align: left; background: transparent; color: var(--mu);
+    border: 1px solid transparent; border-radius: 5px;
+    padding: 8px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    letter-spacing: .25px;
+  }
+  .nav-btn:hover { background: color-mix(in srgb, var(--c2) 70%, transparent); color: var(--tx); border-color: var(--bd); }
+  .nav-btn.active {
+    background: color-mix(in srgb, var(--c2) 90%, transparent);
+    color: var(--am);
+    border-color: color-mix(in srgb, var(--am) 55%, var(--bd));
+    box-shadow: inset 3px 0 0 var(--am);
+  }
+  .subnav { padding-left: 10px; border-left: 1px solid var(--bd); margin-left: 10px; display: flex; flex-direction: column; gap: 2px; }
+  .nav-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--mu); padding: 10px 10px 3px; font-weight: 800; }
+  .side-foot { margin-top: auto; padding: 10px 6px 2px; border-top: 1px solid var(--bd); display: flex; flex-direction: column; gap: 8px; }
+  .theme-row { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .sw { height: 16px; border-radius: 3px; cursor: pointer; border: 1px solid rgba(255,255,255,.22); }
+  .sw.active { border-color: #fff; box-shadow: 0 0 6px var(--am); }
+  .bg-sel {
+    width: 100%; background: var(--c1); color: var(--tx); border: 1px solid var(--bd);
+    border-radius: 5px; padding: 5px 6px; font-size: 11px; font-weight: 700; outline: none;
+  }
+  main { flex: 1; padding: 16px 18px 42px; min-width: 0; overflow-x: hidden; }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; margin-bottom: 12px;
+    background: color-mix(in srgb, var(--pn) 80%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--bd); border-radius: 6px;
+  }
+  .acct { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 38px; height: 38px; border-radius: 6px; background: var(--c1); border: 1.5px solid var(--bd); object-fit: cover; display: block; flex-shrink: 0; }
+  .acct h1 { margin: 0; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; letter-spacing: .2px; }
+  .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--rd); box-shadow: 0 0 8px var(--rd); display: inline-block; }
+  .dot.online { background: var(--gn); box-shadow: 0 0 8px var(--gn); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: var(--c1); border: 1px solid var(--bd); color: var(--tx);
+    padding: 6px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    letter-spacing: .2px;
+  }
+  .chip:hover { border-color: var(--am); color: var(--am); }
+  .chip.prim { background: linear-gradient(135deg, var(--am), var(--am2)); color: #0a0710; border: 0; }
+  .chip.prim:hover { filter: brightness(1.08); color: #0a0710; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .card {
+    background: color-mix(in srgb, var(--pn) 78%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .card h3 {
+    margin: 0 0 10px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .7px;
+    color: var(--am); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-bottom: 7px; border-bottom: 1px solid color-mix(in srgb, var(--bd) 70%, transparent);
+  }
+  .card h3 span { color: var(--mu); font-size: 10.5px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .kpi-lbl { font-size: 10px; color: var(--mu); text-transform: uppercase; letter-spacing: .8px; font-weight: 800; }
+  .kpi-val { font-size: 24px; font-weight: 900; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .kpi-sub { font-size: 11.5px; color: var(--gn); font-weight: 700; margin-left: 6px; }
+  .empty {
+    padding: 13px; border-radius: 5px; border: 1px dashed var(--bd);
+    background: color-mix(in srgb, var(--c1) 45%, transparent);
+    color: var(--mu); font-size: 12px; text-align: center;
+  }
+  .sync-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; border-radius: 5px; margin-bottom: 10px;
+    background: color-mix(in srgb, var(--c1) 80%, transparent);
+    border: 1px solid var(--bd); border-left: 3px solid var(--am);
+    font-size: 12px;
+  }
+  .sync-banner.ok { border-left-color: var(--gn); }
+  .amulets { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .amulet {
+    width: 60px; height: 60px; border-radius: 6px;
+    background: radial-gradient(circle, var(--c2), var(--bg0));
+    border: 2px solid var(--am); display: flex; align-items: center; justify-content: center;
+    overflow: hidden; cursor: pointer;
+  }
+  .amulet:hover { transform: scale(1.06); }
+  .amulet img { width: 50px; height: 50px; object-fit: contain; display: block; }
+  .tooltip {
+    position: fixed; z-index: 999; pointer-events: none; max-width: 240px;
+    background: var(--pn); border: 1px solid var(--am); border-radius: 5px; padding: 8px 10px;
+    font-size: 11.5px; color: var(--tx); box-shadow: 0 10px 26px rgba(0,0,0,.65); display: none;
+  }
+  .tooltip strong { color: var(--am); display: block; margin-bottom: 3px; }
+  .tooltip .stat { color: var(--mu); font-size: 11px; line-height: 1.4; }
+  .blender-row { display: flex; align-items: center; gap: 12px; }
+  .icon-box {
+    width: 52px; height: 52px; border-radius: 5px; background: var(--c1); border: 1px solid var(--bd);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+  }
+  .icon-box img { width: 42px; height: 42px; object-fit: contain; display: block; }
+  .prog { width: 100%; height: 8px; background: var(--c1); border: 1px solid var(--bd); border-radius: 3px; overflow: hidden; margin: 7px 0 5px; }
+  .prog > div { height: 100%; background: linear-gradient(90deg, var(--am), var(--am2)); }
+  .gs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+  .gs-card {
+    background: color-mix(in srgb, var(--c1) 75%, transparent); border: 1px solid var(--bd);
+    border-radius: 5px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .gs-card img { width: 46px; height: 46px; object-fit: contain; }
+  .planter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
+  .planter-card {
+    background: color-mix(in srgb, var(--c1) 75%, transparent); border: 1px solid var(--bd);
+    border-radius: 5px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .planter-icons { display: flex; align-items: center; gap: 5px; }
+  .planter-icons img.main { width: 44px; height: 44px; object-fit: contain; }
+  .planter-icons img.sub { width: 20px; height: 20px; object-fit: contain; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); }
+  th { color: var(--mu); font-weight: 800; font-size: 10px; text-transform: uppercase; letter-spacing: .6px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .nectars { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 8px; }
+  .ring { background: color-mix(in srgb, var(--c1) 75%, transparent); border-radius: 5px; padding: 9px; text-align: center; border: 1px solid var(--bd); }
+  .ring-c {
+    width: 56px; height: 56px; border-radius: 99px; margin: 0 auto 5px;
+    display: flex; align-items: center; justify-content: center;
+    background: conic-gradient(var(--rc) calc(var(--pct) * 1%), var(--c2) 0);
+  }
+  .ring-c .inner { width: 44px; height: 44px; border-radius: 99px; background: var(--pn); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ring-c .inner img { width: 30px; height: 30px; object-fit: contain; }
+  canvas.chart { width: 100%; height: 150px; display: block; border-radius: 4px; background: color-mix(in srgb, var(--bg0) 80%, transparent); border: 1px solid var(--bd); }
+  .img-fallback { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--mu); font-size:11px; font-weight:900; letter-spacing:.4px; }
+  /* Hive Layout: dark gold Natro-style panel */
+  .hive-shell { background: radial-gradient(1100px 520px at 50% 0%, #1b1609, #0a0a08 72%); border: 1px solid #2d2510; border-radius: 16px; padding: 20px 26px 28px; color: #f4efe2; }
+  .hive-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:18px; }
+  .hive-head h2 { margin:0; font-size:26px; letter-spacing:-.5px; color:#fff; font-weight:800; }
+  .hive-head p { margin:3px 0 0; color:#b9b29c; font-size:13px; }
+  .hive-head-btns { display:flex; gap:8px; }
+  .hbtn { background:#191712; color:#f4efe2; border:1px solid #34301f; border-radius:10px; padding:7px 13px; font-weight:700; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:7px; }
+  .hbtn:hover { background:#242116; }
+  .hbtn-x { width:32px; justify-content:center; padding:7px 0; font-size:15px; line-height:1; }
+  .hive-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px, 430px); gap:22px; align-items:start; }
+  @media (max-width: 860px){ .hive-layout { grid-template-columns:1fr; } }
+  .hive-board { background:#2a2309; border:1px solid #4a3f10; border-radius:14px; padding:18px 14px; display:flex; justify-content:center; overflow-x:auto; min-height:300px; }
+  .hive-cols { display:flex; align-items:flex-end; margin:auto 0; padding-left:14px; }
+  .hive-col { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; margin-left:-14px; width:72px; }
+  .hive-col.raised { margin-bottom:33px; }
+  .hex { position:relative; width:72px; height:62px; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background:#17130a; cursor:pointer; flex:0 0 auto; }
+  .hex:hover { filter:brightness(1.12); z-index:2; }
+  .hex .hex-in { position:absolute; inset:2px; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background: var(--hexc, #dcdce4); }
+  .hex.gifted { background:#fff21f; }
+  .hex.gifted .hex-in { inset:4px; }
+  .hex.empty { background:#17130a; opacity:.55; cursor:default; --hexc:#3a3216; }
+  .hex-face { position:absolute; left:17px; top:10px; width:38px; height:38px; }
+  .bee-tint { display:block; background:var(--facec, #111); -webkit-mask: var(--face) center / contain no-repeat; mask: var(--face) center / contain no-repeat; }
+  .hex-face.missing { display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; color:#111; text-align:center; line-height:11px; }
+  .hex-lv { position:absolute; left:13px; bottom:3px; z-index:3; font-size:14px; font-weight:900; color:#fff; line-height:14px; pointer-events:none; text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000; }
+  .hive-side { background: linear-gradient(180deg,#1a1509,#100e08); border:1px solid #3a2f12; border-radius:16px; padding:18px; }
+  .hive-side-title { font-size:21px; font-weight:800; color:#fff; margin-bottom:12px; }
+  .hive-comp { display:flex; flex-direction:column; gap:8px; max-height:640px; overflow-y:auto; padding-right:6px; }
+  .comp-row { display:flex; align-items:center; gap:10px; padding:9px 12px; background:#1c1910; border:1px solid #2b2617; border-radius:12px; }
+  .comp-ico { width:36px; height:36px; border-radius:50%; background:#0b0b08; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 36px; }
+  .comp-ico img { width:30px; height:30px; object-fit:contain; }
+  .comp-ico img.bee-face-img { width:24px; height:24px; filter: brightness(0) invert(1); }
+  .comp-name { flex:1; font-weight:800; font-size:14px; color:#f4efe2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .comp-count { font-family: ui-monospace, Menlo, monospace; font-size:12px; font-weight:800; color:#f6c945; background:#26200f; border:1px solid #3d3216; border-radius:7px; padding:2px 7px; }
+  .comp-count.gift { color:#ffe89a; }
+  .bond-box { display:flex; flex-wrap:wrap; gap:10px 26px; padding:12px 16px; border:1px solid var(--bd); border-radius:12px; margin:4px 0 18px; background:color-mix(in srgb, var(--c1) 55%, transparent); }
+  .bond-buff { display:flex; flex-direction:column; gap:3px; min-width:130px; font-size:12px; color:var(--mu); }
+  .bond-buff b { font-size:16px; color:var(--tx); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-buff b.on { color: var(--gn); }
+  .bond-buff b.off { color: var(--mu); }
+  .bond-plan-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:6px 0 12px; }
+  .bond-plan-head h4 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.3px; }
+  .bond-plan-head span { color:var(--mu); font-size:12px; }
+  .bond-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+  .bond-kpi { background:color-mix(in srgb, var(--c1) 60%, transparent); border:1px solid var(--bd); border-radius:10px; padding:12px 14px; }
+  .bond-kpi .lbl { font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--mu); font-weight:800; }
+  .bond-kpi .val { font-size:24px; font-weight:800; margin-top:4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-kpi .sub { font-size:11px; color:var(--mu); margin-top:2px; }
+  .bond-kpi.red .val { color: var(--rd); }
+  .bond-kpi.gold .val { color: var(--am); }
+  .bond-table { width:100%; border-collapse:collapse; }
+  .bond-table th { text-align:left; font-size:11px; color:var(--mu); text-transform:uppercase; letter-spacing:.5px; padding:9px 8px; border-bottom:1px solid var(--bd); }
+  .bond-table td { padding:10px 8px; border-bottom:1px solid color-mix(in srgb, var(--bd) 55%, transparent); font-size:13px; }
+  .bond-table td.num { text-align:right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-table td.lvl { font-weight:700; }
+  .bond-table td.muted { color:var(--mu); text-align:right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  label { display: block; font-size: 10px; color: var(--mu); font-weight: 800; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
+  input[type=number], input[type=text], input[type=password], select {
+    width: 100%; background: var(--c1); color: var(--tx); border: 1px solid var(--bd);
+    border-radius: 5px; padding: 8px 10px; font-size: 12.5px; outline: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  input:focus, select:focus { border-color: var(--am); }
+  .result-box { background: color-mix(in srgb, var(--c1) 75%, transparent); border: 1px solid var(--bd); border-radius: 5px; padding: 12px; margin-top: 8px; }
+  .buff-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 4px;
+    background: color-mix(in srgb, var(--gn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--gn) 45%, transparent);
+    color: var(--gn); font-size: 11px; font-weight: 700; margin: 0 6px 8px 0;
+  }
+  .buff-pill img { width: 17px; height: 17px; object-fit: contain; }
+  .missing-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border-radius: 4px;
+    background: color-mix(in srgb, var(--rd) 10%, transparent); border: 1px solid color-mix(in srgb, var(--rd) 35%, transparent);
+    margin-bottom: 5px; font-size: 12.5px; font-weight: 700;
+  }
+  .missing-left { display: flex; align-items: center; gap: 8px; }
+  .missing-left img { width: 24px; height: 24px; object-fit: contain; }
+  .missing-item .need { color: var(--rd); font-weight: 900; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ok-banner { padding: 10px 12px; border-radius: 5px; background: color-mix(in srgb, var(--gn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--gn) 45%, transparent); color: var(--gn); font-weight: 700; font-size: 12.5px; }
+  .key-box { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .key-box input { flex: 1; min-width: 220px; }
+  .steps { margin: 10px 0 0; padding-left: 18px; color: var(--mu); font-size: 12.5px; line-height: 1.7; }
+  .steps b { color: var(--tx); }
+  @media (max-width: 780px) {
+    body { flex-direction: column; }
+    aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--bd); flex-direction: row; flex-wrap: wrap; padding: 8px; }
+    .brand { width: 100%; padding: 4px 6px 8px; margin-bottom: 4px; }
+    .nav-lbl, .side-foot { display: none; }
+    .subnav { border-left: 0; margin-left: 0; padding-left: 0; flex-direction: row; flex-wrap: wrap; }
+    .nav-btn { width: auto; padding: 6px 9px; font-size: 11.5px; }
+  }
+
+  /* ===== minimal black redesign ===== */
+  
+  body { display:block; background:var(--bg0); font-family: Inter, "SF Pro Display", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-font-smoothing: auto; text-rendering: optimizeLegibility; }
+  aside { display:none !important; }
+  .hdr { position:sticky; top:0; z-index:20; height:62px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--bd); background:color-mix(in srgb,var(--bg0) 86%,transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .hdr-l, .hdr-r { display:flex; align-items:center; gap:18px; }
+  .logo { display:flex; align-items:center; gap:9px; font-size:24px; font-weight:800; letter-spacing:-1px; color:var(--hi); user-select:none; }
+  .logo img, .logo-img { width:30px; height:30px; object-fit:contain; display:block; filter: none; }
+  @keyframes starSpin { to { transform: rotate(360deg); } }
+  .vsep { width:1px; height:20px; background:var(--bd); }
+  .pagemenu { position:relative; }
+  .pm-btn, .ghost { background:none; border:0; color:var(--tx); font:600 14px Inter, system-ui, sans-serif; display:flex; align-items:center; gap:7px; cursor:pointer; padding:8px 6px; border-radius:8px; transition: background .18s, color .18s; }
+  .pm-btn:hover, .ghost:hover { background:var(--c2); }
+  .pm-btn svg, .ghost svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .pm-list { position:absolute; top:44px; left:-8px; min-width:210px; background:var(--pn); border:1px solid var(--bd); border-radius:12px; padding:6px; display:none; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  .pm-list.open { display:block; animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity:0; transform: translateY(-4px) scale(.98); } to { opacity:1; transform:none; } }
+  .pm-list .nav-btn { display:block; width:100%; text-align:left; background:none; border:0; color:var(--mu); font:500 13.5px Inter, system-ui, sans-serif; padding:9px 12px; border-radius:8px; cursor:pointer; }
+  .pm-list .nav-btn:hover { background:var(--c2); color:var(--hi); }
+  .pm-list .nav-btn.active { color:var(--hi); background:var(--c2); }
+  .pm-list .nav-lbl { color:var(--mu); font:600 10.5px Inter, sans-serif; letter-spacing:.8px; text-transform:uppercase; padding:10px 12px 4px; }
+  main { max-width:1440px; margin:0 auto; padding:34px 56px 60px; }
+  .topbar { background:none !important; border:0 !important; backdrop-filter:none !important; padding:0 !important; margin:0 0 34px !important; align-items:center; }
+  .pagehead { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .pagehead h1 { margin:0; font-size:46px; line-height:1; font-weight:600; letter-spacing:-1.6px; }
+  .pagehead .psep { width:1px; height:30px; background:var(--bd); }
+  .crumb { display:flex; align-items:center; gap:10px; font-size:15px; color:var(--mu); }
+  .crumb b { color:var(--tx); font-weight:600; }
+  .crumb .dot { width:8px; height:8px; border-radius:50%; box-shadow:none; background:var(--mu); }
+  .crumb .dot.online { background:var(--hi); box-shadow:0 0 10px rgba(255,255,255,.7); animation: breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity:.55; } }
+  .acct { gap:12px; }
+  .avatar { border-radius:50%; width:34px; height:34px; border:1px solid var(--bd); }
+  .acct h1 { font-size:13px; font-weight:600; letter-spacing:0; }
+  .acct h1 .dot { display:none; }
+  .btn-w { background:var(--bb); color:var(--bi); border:0; font:600 13.5px Inter, sans-serif; padding:13px 22px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:9px; transition: transform .15s, background .15s; }
+  .btn-w:hover { background:var(--hi); transform: translateY(-1px); }
+  .btn-o { background:none; color:var(--tx); border:1px solid var(--bd); font:500 13.5px Inter, sans-serif; padding:12px 18px; border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:9px; transition: background .15s, border-color .15s; }
+  .btn-o:hover { background:var(--c2); border-color:var(--ln); }
+  .chips { display:none; }
+  .sync-banner { background:none; border:1px solid var(--bd); border-radius:12px; color:var(--mu); font-size:13px; }
+  .sync-banner.ok { border-color:var(--bd); color:var(--mu); }
+  .sync-banner .chip { background:none; border:1px solid var(--bd); color:var(--tx); border-radius:8px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:0; margin-bottom:26px; }
+  .split > div { padding:0 32px; }
+  .split > div:first-child { padding-left:0; border-right:1px solid var(--bd); }
+  .split > div:last-child { padding-right:0; }
+  .sec { font-size:26px; font-weight:600; letter-spacing:-.6px; margin:0 0 18px; }
+  .rule { height:1px; background:var(--bd); }
+  .hero { margin:22px 0 4px; padding-right:190px !important; border:1px solid var(--bd); border-radius:16px; padding:26px 28px; position:relative; overflow:hidden; background: radial-gradient(120% 140% at 0% 0%, #202022 0%, var(--pn) 55%, var(--bi) 100%); display:flex; gap:44px; min-height:150px; }
+  .hero .k { font-size:14px; color:var(--mu); margin-bottom:10px; }
+  .hero .v { font-size:56px; font-weight:500; letter-spacing:-2px; line-height:1; color:var(--hi); font-variant-numeric: tabular-nums; }
+  .hero .v small { font-size:30px; color:var(--mu); margin-left:6px; letter-spacing:-1px; font-weight:400; }
+  .hero svg.star { position:absolute; right:-6px; top:4px; width:190px; height:150px; pointer-events:none; opacity:.98; animation: floaty 7s ease-in-out infinite; }
+  @keyframes floaty { 50% { transform: translateY(8px) rotate(2deg); } }
+  .row2 { display:flex; align-items:center; justify-content:space-between; padding:34px 0; border-bottom:1px solid var(--bd); font-size:16px; color:var(--mu); }
+  .row2 b { font-size:34px; font-weight:400; letter-spacing:-1px; color:var(--hi); font-variant-numeric: tabular-nums; }
+  .ctl { display:flex; align-items:center; justify-content:space-between; padding:26px 0; border-bottom:1px solid var(--bd); font-size:16px; }
+  .ctl span { color:var(--tx); } .ctl em { font-style:normal; color:var(--mu); font-size:15px; font-variant-numeric: tabular-nums; }
+  .tgl { width:42px; height:24px; border-radius:12px; background:var(--c3); position:relative; transition: background .25s; flex-shrink:0; }
+  .tgl::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:var(--mu); transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .25s; }
+  .tgl.on { background:var(--ac); } .tgl.on::after { transform:translateX(18px); background:var(--pn); }
+  .barwrap { width:210px; height:2px; background:var(--c3); border-radius:2px; position:relative; margin:0 18px 0 auto; }
+  .barwrap i { position:absolute; left:0; top:0; height:2px; background:var(--ac); border-radius:2px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .barwrap i::after { content:""; position:absolute; right:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:var(--hi); box-shadow:0 0 10px rgba(255,255,255,.6); }
+  .foot-actions { display:flex; justify-content:space-between; padding-top:22px; }
+  .card { background:var(--pn) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; border:1px solid var(--bd) !important; border-radius:14px !important; box-shadow:none !important; padding:20px 22px !important; animation: rise .5s both; }
+  .card h3 { color:var(--tx) !important; font-size:15px !important; text-transform:none !important; letter-spacing:-.2px !important; font-weight:600 !important; border-bottom:1px solid var(--bd) !important; padding-bottom:12px !important; margin-bottom:14px !important; }
+  @keyframes rise { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:none; } }
+  .chip { background:none !important; border:1px solid var(--bd) !important; color:var(--tx) !important; border-radius:9px !important; }
+  .chip:hover { background:var(--c2) !important; }
+  .chip.prim { background:var(--bb) !important; color:var(--bi) !important; border:0 !important; }
+  input, select { background:var(--c1) !important; border:1px solid var(--bd) !important; color:var(--tx) !important; border-radius:9px !important; }
+  body.hide-private #acctName, body.hide-private #acctAvatar, body.hide-private #apiKeyInput { filter: blur(7px); }
+  @media (max-width: 960px) { main { padding:24px 18px 50px; } .split { grid-template-columns:1fr; } .split > div { padding:0 !important; border:0 !important; } .hdr { padding:0 16px; } .hero { flex-wrap:wrap; gap:24px; } .pagehead h1 { font-size:34px; } .hero .v { font-size:42px; } }
+
+body{background:radial-gradient(120% 80% at 85% -10%,color-mix(in srgb,var(--am) 16%,transparent),transparent 60%),radial-gradient(90% 70% at 0% 100%,color-mix(in srgb,var(--vi) 14%,transparent),transparent 60%),var(--bg0);color:var(--tx);transition:background .5s,color .3s}
+#bgCanvas{display:block;opacity:.95;pointer-events:none}
+main,.hdr{position:relative;z-index:2}.hdr{position:sticky}
+.logo svg.star3d{width:32px;height:32px;animation:fa 5s ease-in-out infinite;filter:none}
+@keyframes fa{50%{transform:translateY(-3px) rotate(4deg)}}
+.sw3{animation:sw3 3.4s linear infinite}@keyframes sw3{from{transform:translateX(-30px) skewX(-20deg)}to{transform:translateX(90px) skewX(-20deg)}}
+.card,.ovmain,.ovc{animation:rise .6s both}.page.active .card:nth-of-type(2){animation-delay:.08s}.page.active .card:nth-of-type(3){animation-delay:.16s}
+.card{transition:transform .25s,border-color .25s}.card:hover{transform:translateY(-3px);border-color:var(--ln)!important}
+.ovgrid{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:18px;margin-bottom:28px}
+@media(max-width:1000px){.ovgrid{grid-template-columns:1fr}}
+.ovmain{position:relative;overflow:hidden;background:var(--pn);border:1px solid var(--bd);border-radius:22px;padding:24px 26px;background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--am) 12%,transparent),transparent 60%)}
+.ovmain .grip{position:absolute;top:8px;left:50%;width:38px;height:4px;border-radius:9px;background:var(--bd);transform:translateX(-50%)}
+.ovtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ovst{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--mu)}
+.ovst i{width:10px;height:10px;border-radius:50%;background:var(--mu)}.ovmain.on .ovst i{background:var(--gn);box-shadow:0 0 12px var(--gn);animation:pu 1.4s infinite}.ovmain.off .ovst i{background:var(--rd)}
+@keyframes pu{50%{transform:scale(1.5);opacity:.6}}
+.ovpill{background:var(--bb);color:var(--bi);border-radius:14px;padding:11px 20px;font-weight:600;font-size:15px}
+.ovbig{font-size:68px;font-weight:700;letter-spacing:-2.5px;margin:18px 0 4px;position:relative;z-index:2;font-variant-numeric:tabular-nums;line-height:1.05}
+.ovbig small{font-size:28px;font-weight:500;color:var(--mu);letter-spacing:0;margin-left:4px}
+.ovstar{position:absolute;right:-8px;top:64px;width:190px;height:160px;pointer-events:none;z-index:1}
+.ov2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:40px}.ov4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.ok{color:var(--mu);font-size:14px}.ov{font-size:22px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}.ov em{font-style:normal;font-size:14px;color:var(--mu);font-weight:500}
+.ovhr{border:0;border-top:1px solid var(--bd);margin:18px 0}
+.ovfh{display:flex;align-items:center;gap:10px;font-size:19px}.ovfh i{width:9px;height:9px;border-radius:50%;background:var(--tx)}.ovfh svg{flex:1;height:46px;margin-left:12px}
+.ovright{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-content:start}
+.ovc{background:var(--pn);border:1px solid var(--bd);border-radius:18px;padding:18px 20px;min-width:0}
+.ovc.w2{grid-column:span 2}.ovc h4{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--mu);display:flex;justify-content:space-between}
+.ovc b.n{font-size:32px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.ovc canvas{width:100%;height:150px;display:block}
+.ring{width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--ac) calc(var(--p)*1%),var(--c3) 0);display:grid;place-items:center;transition:all .8s}
+.ring span{width:76px;height:76px;border-radius:50%;background:var(--pn);display:grid;place-items:center;font-weight:600}
+.tov{position:fixed;inset:0;z-index:80;background:rgba(5,5,8,.55);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:16px}
+.tov.show{display:flex}.tov.show .tmodal{animation:tpop .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes tpop{from{opacity:0;transform:scale(.93) translateY(12px)}}
+.tmodal{background:var(--pn);border:1px solid var(--bd);border-radius:28px;padding:28px 30px 32px;max-width:1040px;width:100%;box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.tmh{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.tmh h2{margin:0;font-size:38px;font-weight:500;letter-spacing:-1px}
+.tx{background:none;border:0;color:var(--mu);font-size:32px;cursor:pointer;line-height:1;transition:transform .2s}.tx:hover{transform:rotate(90deg);color:var(--tx)}
+.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+@media(max-width:800px){.tgrid{grid-template-columns:repeat(2,1fr)}}
+.tc{border:2px solid var(--bd);border-radius:20px;overflow:hidden;cursor:pointer;background:var(--c1);transition:transform .25s,border-color .2s;padding:0;font:inherit;color:var(--tx);text-align:left}
+.tc:hover{transform:translateY(-5px)}.tc.sel{border:3px solid var(--tx)}
+.tp{height:120px;position:relative;overflow:hidden}.tp .tgl2{position:absolute;left:18px;top:84px;width:46px;height:27px;border-radius:99px;padding:3px;display:flex;justify-content:flex-end}.tp .tgl2 i{width:21px;height:21px;border-radius:50%}
+.tp .ps{position:absolute;right:12px;top:10px;width:96px;height:96px}
+.tp .swoosh{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tl{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 18px;font-size:19px;background:var(--c1)}
+.bgrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;align-items:center;color:var(--mu);font-size:14px}
+.bgrow button{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;transition:all .2s}
+.bgrow button:hover{border-color:var(--ac)}.bgrow button.on{background:var(--bb);color:var(--bi);border-color:transparent}
+#boot{position:fixed;inset:0;z-index:99;background:var(--bg0);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .7s}
+#boot.out{opacity:0;pointer-events:none}#boot .bt{font-size:46px;font-weight:800;letter-spacing:.08em;display:flex;align-items:center;gap:14px;animation:rise .9s both}
+#boot .bb{width:220px;height:3px;background:var(--c3);border-radius:9px;overflow:hidden}#boot .bb i{display:block;height:100%;width:0;background:var(--tx);box-shadow:0 0 14px var(--ac);transition:width 1.5s cubic-bezier(.3,.7,.2,1)}
+#boot small{color:var(--mu);font-size:13px;letter-spacing:.1em}
+
+.card,.ovmain,.ovc,.tmodal{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--hi) 14%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--hi) 4%,transparent),0 14px 40px rgba(0,0,0,.22)!important}
+.card::before,.ovmain::before,.ovc::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:linear-gradient(135deg,color-mix(in srgb,var(--hi) 9%,transparent),transparent 36%,transparent 72%,color-mix(in srgb,var(--hi) 4%,transparent))}
+.card::after,.ovmain::after,.ovc::after{content:"";position:absolute;top:-60%;left:-70%;width:38%;height:220%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--hi) 11%,transparent),transparent);transform:rotate(18deg);animation:shine 8s ease-in-out infinite}
+.ovc::after{animation-delay:2s}.card::after{animation-duration:11s}
+@keyframes shine{0%,58%{left:-70%}100%{left:140%}}
+.card>*,.ovmain>*,.ovc>*{position:relative;z-index:1}
+.ovstar{z-index:1!important;position:absolute!important}
+.ovbig{background:linear-gradient(180deg,var(--hi) 20%,color-mix(in srgb,var(--hi) 45%,var(--mu)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--ac) 28%,transparent))}
+.ovbig small{-webkit-text-fill-color:var(--mu)}
+.ovc b.n{background:linear-gradient(180deg,var(--hi),color-mix(in srgb,var(--hi) 55%,var(--mu)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.ovpill,.btn-w{background:linear-gradient(180deg,color-mix(in srgb,var(--bb) 82%,#fff),var(--bb))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px color-mix(in srgb,var(--ac) 28%,transparent)!important;position:relative;overflow:hidden}
+.ovpill::after,.btn-w::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:btnshine 4.5s ease-in-out infinite}
+@keyframes btnshine{0%,55%{left:-60%}100%{left:140%}}
+.hdr{box-shadow:0 1px 0 color-mix(in srgb,var(--hi) 6%,transparent),0 10px 34px rgba(0,0,0,.2)}
+.rib{animation:ribf 7s ease-in-out infinite alternate}@keyframes ribf{to{transform:translate(4px,-6px)}}
+.ring{box-shadow:0 0 26px color-mix(in srgb,var(--ac) 38%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--hi) 12%,transparent)}
+.ovfh svg path:nth-of-type(2){filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ac) 60%,transparent))}
+.tc{box-shadow:0 10px 28px rgba(0,0,0,.2)}.tc.sel{box-shadow:0 0 0 1px var(--tx),0 14px 36px rgba(0,0,0,.3)}
+.tp::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18),transparent 40%);pointer-events:none}
+.tp .ps{filter:saturate(1.1)}
+
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 68px color-mix(in srgb,var(--am) 22%,transparent),inset 0 0 18px color-mix(in srgb,var(--vi) 16%,transparent)}
+#boot{transition:opacity .8s ease}
+#boot .bb i{transition:width 3.6s cubic-bezier(.25,.8,.25,1)}
+
+
+/* Tab-only dashboard navigation: prevent the document from scrolling into other pages. */
+html, body {
+  height: 100%;
+  min-height: 0;
+  overflow-y: hidden !important;
+}
+body {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0 !important;
+}
+main {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden !important;
+}
+.page {
+  display: none !important;
+}
+.page.active {
+  display: block !important;
+  max-height: calc(100vh - 155px);
+  max-height: calc(100dvh - 155px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: 18px;
+}
+
+
+/* Strict tab-only navigation: inactive panels are removed from layout entirely. */
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0 !important;
+  overscroll-behavior: none;
+}
+.hdr {
+  flex: 0 0 auto;
+}
+main {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.page,
+.page[hidden] {
+  display: none !important;
+}
+.page.active:not([hidden]) {
+  display: block !important;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+
+/* logo + boot logo: gentle float and glow */
+@keyframes logoFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-3px) rotate(3deg)}}
+.logo-img{animation:logoFloat 4.8s ease-in-out infinite;transform-origin:50% 50%}
+#bootStar img{animation:logoFloat 4.8s ease-in-out infinite}
+
+/* logo: 3D float + glow everywhere */
+@keyframes logoSpin{0%,100%{transform:perspective(600px) rotateY(-14deg) translateY(0)}50%{transform:perspective(600px) rotateY(14deg) translateY(-3px)}}
+.logo-img,#bootStar img,.hero-logo{animation:logoSpin 5s ease-in-out infinite;transform-origin:50% 50%}
+/* tab menu: keep the header and its dropdown above page content so the list is solid and clickable */
+.hdr{position:sticky!important;z-index:60!important}
+.pagemenu{z-index:61}
+.pm-list{z-index:100!important;background:var(--pn)!important;opacity:1!important;isolation:isolate}
+.pm-list .nav-btn{background-color:transparent}
+.pm-list .nav-btn.active,.pm-list .nav-btn:hover{background-color:var(--c2)}
+/* tab pages scroll inside the main area, so nothing below the fold is cut off */
+main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;flex:1 1 auto!important;min-height:0!important;-webkit-overflow-scrolling:touch}
+.page.active{max-height:none!important;overflow:visible!important;padding-bottom:48px!important}
+/* boot: translucent theme glow with an expanding ring, as in the reference video */
+#boot{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--am) 38%,transparent) 0%,color-mix(in srgb,var(--bg0) 62%,transparent) 62%,color-mix(in srgb,var(--bg0) 84%,transparent) 100%)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:hidden}
+#boot::before,#boot::after{content:"";position:absolute;left:50%;top:42%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid var(--am);opacity:0;pointer-events:none;animation:bootRing 1.9s cubic-bezier(.2,.7,.3,1) infinite}
+#boot::after{animation-delay:.95s}
+@keyframes bootRing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(4.2);opacity:0}}
+</style>
+<link rel="icon" href="">
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="tooltip" id="tip"></div>
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="logo"><span id="logoStar" class="logo-img" role="img" aria-label="mist-v4 logo"></span><span>mist-v4</span></div>
+    <span class="vsep"></span>
+    <div class="pagemenu">
+      <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="pm-list" id="pmList">
+        <button class="nav-btn active" onclick="go('home', this)">Home</button>
+        <button class="nav-btn" onclick="go('session', this)">Session</button>
+        <button class="nav-btn" onclick="go('graphs', this)">Macro Graphs</button>
+        <button class="nav-btn" onclick="go('hive', this)">Hive Layout</button>
+        <div class="nav-lbl">Calculators</div>
+        <button class="nav-btn" onclick="go('bond', this)">Bond Calculator</button>
+        <button class="nav-btn" onclick="go('recipe', this)">Recipe Calculator</button>
+        <button class="nav-btn" onclick="go('ticket', this)">Ticket Shop</button>
+        <div class="nav-lbl">Account</div>
+        <button class="nav-btn" onclick="go('apikey', this)">Dashboard Key</button>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-r"><button class="ghost" onclick="openTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Theme</button><span class="vsep"></span>
+    <button class="ghost" onclick="toggleMenu(event)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
+    <span class="vsep"></span>
+    <button class="ghost" onclick="document.body.classList.toggle('hide-private')"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 6.7A12 12 0 0 0 2.5 12c1 2 4.5 6 9.5 6a9.7 9.7 0 0 0 3.4-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button>
+  </div>
+</header>
+<div style="display:none"><div class="theme-row" id="themeRow"></div><select class="bg-sel" id="bgModeSel" onchange="setBgMode(this.value)"><option value="none">None</option></select></div>
+
+<div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div>
+<div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
+<div id="boot"><div class="bt"><span id="bootStar"></span>mist-v4</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
+<main>
+  <div class="topbar">
+    <div class="pagehead">
+      <h1 id="pageTitle">Home</h1>
+      <span class="psep"></span>
+      <div class="crumb"><span class="dot" id="runDot"></span><b id="stTask">Offline</b><span>/</span><span id="stField">No data yet</span></div>
+    </div>
+    <div class="acct">
+      <img class="avatar" id="acctAvatar" alt="" style="display:none">
+      <div>
+        <h1><span class="dot"></span><span id="acctName">Not Connected</span></h1>
+        <div style="font-size:11.5px;color:var(--mu)" id="acctSub">Generate a Dashboard Key and paste it into your script's Dashboard tab.</div>
+      </div>
+      <button class="btn-w" onclick="fetchLiveState()" style="margin-left:14px">Refresh</button>
+    </div>
+  </div>
+
+  <div class="sync-banner" id="syncBanner">
+    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>mist-v4 → Dashboard</b>. Choose your look with the <b>Theme</b> button.</span>
+    <button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>
+  </div>
+
+  <section class="page active" id="page-home">
+    <div class="ovgrid">
+      <div class="ovmain off" id="ovMain"><div class="grip"></div>
+        <svg class="ovstar" viewBox="0 0 190 160" id="ovStar"></svg>
+        <div class="ovtop"><div class="ovst"><i></i><span id="ovSt">Offline</span></div><div class="ovpill" id="ovPill">&#9654; Waiting</div></div>
+        <div class="ovbig" id="ovHph">&mdash;</div>
+        <div class="ov2"><div><div class="ok">Total honey</div><div class="ov" id="ovTot">&mdash;</div></div><div><div class="ok">Uptime</div><div class="ov" id="ovUp">&mdash;</div></div></div>
+        <hr class="ovhr"><div class="ovfh"><i></i>FPS monitor<svg id="ovSpark" viewBox="0 0 300 46" preserveAspectRatio="none"></svg></div>
+        <div class="ov4"><div><div class="ok">Current</div><div class="ov" id="fpC">&mdash;</div></div><div><div class="ok">Avg</div><div class="ov" id="fpA">&mdash;</div></div><div><div class="ok">Min</div><div class="ov" id="fpM">&mdash;</div></div><div><div class="ok">Max</div><div class="ov" id="fpX">&mdash;</div></div></div>
+        <hr class="ovhr"><div class="ov2" style="margin-top:0"><div><div class="ok">Ping</div><div class="ov"><span id="pgC">&mdash;</span> <em>ms</em></div></div><div><div class="ok">Avg ping</div><div class="ov"><span id="pgA">&mdash;</span> <em>ms</em></div></div></div>
+      </div>
+      <div class="ovright">
+        
+        <div class="ovc"><h4>Honey / sec</h4><b class="n" id="ovHps">&mdash;</b></div>
+        <div class="ovc"><h4>Tokens collected</h4><b class="n" id="ovTok">&mdash;</b></div>
+        <div class="ovc"><h4>Current honey</h4><b class="n" id="ovCur">&mdash;</b></div>
+        <div class="ovc w2"><h4>Honey / sec <span>live history</span></h4><canvas id="ovChart"></canvas></div>
+        <div class="ovc" style="display:flex;gap:18px;align-items:center"><div class="ring" id="ovRing" style="--p:0"><span id="ovRingT">0%</span></div><div><h4 style="display:block">Backpack</h4><div class="ok" id="ovBag">&mdash;</div></div></div>
+        <div class="ovc"><h4>Activity</h4><div class="ov" id="ovTask" style="font-size:18px">&mdash;</div><div class="ok" id="ovField" style="margin-top:6px">&mdash;</div></div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="page" id="page-session">
+    <div class="split">
+      <div>
+        <h2 class="sec">Session</h2>
+        <div class="rule"></div>
+        <div class="hero">
+          <div><div class="k">Session honey</div><div class="v" id="sessHoney">&mdash;</div></div>
+          <div><div class="k">Honey per hour</div><div class="v" id="honeyHr">&mdash;</div></div>
+          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient><linearGradient id="bs2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8b94"/><stop offset="1" stop-color="#2c2c31"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#sw)" stroke-width=".8"><path d="M0 150 C70 168 130 150 240 40"/><path d="M0 156 C80 176 140 152 240 52"/><path d="M0 162 C90 182 150 156 240 64"/><path d="M10 168 C100 184 160 160 240 76"/></g><g transform="translate(120 96)"><path fill="url(#bs2)" transform="translate(6 8)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></svg>
+        </div>
+        <div class="row2"><span>Uptime</span><b id="kpiUptime">&mdash;</b></div>
+        <div class="row2"><span>Current honey</span><b id="kpiHoney">&mdash;</b></div>
+        <div class="foot-actions"><button class="btn-o" onclick="fetchLiveState()">&#8635;&nbsp; Refresh data</button><span></span></div>
+      </div>
+      <div>
+        <h2 class="sec">Session status</h2>
+        <div class="rule"></div>
+        <div class="ctl"><span>Script online</span><div class="tgl" id="tglOnline"></div></div>
+        <div class="ctl"><span>Farming</span><div class="tgl" id="tglRun"></div></div>
+        <div class="ctl"><span>Task</span><em id="rowTask">&mdash;</em></div>
+        <div class="ctl"><span>Field</span><em id="rowField">&mdash;</em></div>
+        <div class="ctl"><span>Backpack</span><div class="barwrap"><i id="bagBar" style="width:0%"></i></div><em id="rowBag">&mdash;</em></div>
+        <div class="ctl"><span>FPS</span><em id="rowFps">&mdash;</em></div>
+        <div class="foot-actions"><span></span><button class="btn-o" onclick="go('apikey')">&#9211;&nbsp; Dashboard key</button></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Amulets <span>Hover icon for stats</span></h3>
+        <div class="amulets" id="amuletsWrap">
+          <div class="empty" style="width:100%">Waiting for your amulets.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Blender</h3>
+        <div id="blenderWrap">
+          <div class="empty">Waiting for blender data.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="plantersCard" style="display:none">
+      <h3>Planters</h3>
+      <div class="planter-grid" id="plantersWrap"></div>
+    </div>
+
+    <div class="card">
+      <h3>Guiding Star Probabilities</h3>
+      <div id="gsWrap"><div class="empty">Waiting for Guiding Star data.</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Logs</h3>
+      <table>
+        <thead><tr><th style="width:100px">Time</th><th>Message</th></tr></thead>
+        <tbody id="logBody">
+          <tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="page" id="page-graphs">
+    <div class="card">
+      <h3>Graphs <span>Live mist-v4 telemetry · last hour</span></h3>
+      <img id="natroCard" alt="Graphs" hidden style="width:100%;display:block;border-radius:14px">
+      <div id="natroEmpty" class="empty">Connect your Dashboard Key to see graphs.</div>
+      <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
+    </div>
+    <div class="card">
+      <h3>Nectars</h3>
+      <div class="nectars" id="nectarWrap">
+        <div class="empty" style="grid-column:1/-1">Waiting for nectar levels.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-hive">
+    <div class="hive-shell">
+      <div class="hive-head">
+        <div>
+          <h2>Hive Layout</h2>
+          <p id="hiveMeta">Current hive composition</p>
+        </div>
+        <div class="hive-head-btns">
+          <button class="hbtn" id="hiveShareBtn" onclick="shareHive()">Share</button>
+          <button class="hbtn hbtn-x" onclick="go('home')" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="hive-layout">
+        <div class="hive-board" id="hiveGridWrap">
+          <div class="empty">Connect your Dashboard Key to load your live hive.</div>
+        </div>
+        <aside class="hive-side">
+          <div class="hive-side-title">Hive Composition</div>
+          <div class="hive-comp" id="hiveComposition"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-bond">
+    <div class="card">
+      <h3>Bond Calculator <span id="bondHiveMeta">Whole-hive leveling plan · synced live from your hive</span></h3>
+      <div class="form-row">
+        <div>
+          <label>Load Hive From</label>
+          <select id="bondSource" onchange="calcBond()">
+            <option value="live">Live synced hive</option>
+            <option value="manual">Manual plan (no hive data)</option>
+          </select>
+        </div>
+        <div>
+          <label>Target Hive Level (all bees)</label>
+          <input type="number" id="bondTargetLevel" min="2" max="24" value="18" oninput="calcBond()">
+        </div>
+        <div>
+          <label>Treats You Have (auto from inventory)</label>
+          <input type="number" id="bondTreatsHave" min="0" value="0" oninput="calcBond()">
+        </div>
+        <div>
+          <label>Custom Bond Bonus (%)</label>
+          <input type="number" id="bondCustomBonus" min="0" max="500" value="0" oninput="calcBond()">
+        </div>
+      </div>
+      <div class="form-row" id="bondManualRow" style="display:none">
+        <div>
+          <label>Manual bees at Level 1</label>
+          <input type="number" id="bondManualBees" min="1" max="50" value="40" oninput="calcBond()">
+        </div>
+      </div>
+      <div class="bond-box" id="bondBuffBox">
+        <div class="bond-buff"><span>Treat Value</span><b id="bondTreatValue">10.0</b></div>
+        <div class="bond-buff"><span>Gifted Puppy</span><b id="bondPuppyState">✕ Inactive</b></div>
+        <div class="bond-buff"><span>Moon Amulet</span><b id="bondMoonState">✕ Inactive</b></div>
+      </div>
+      <div class="bond-plan-head"><h4>Hive Leveling Plan</h4><span id="bondPlanMeta"></span></div>
+      <div id="bondOut"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-recipe">
+    <div class="card">
+      <h3>Recipe Calculator <span>Missing ingredients only</span></h3>
+      <div class="form-row">
+        <div>
+          <label>Item to Craft</label>
+          <select id="recSelect" onchange="buildRecipeInputs()"></select>
+        </div>
+        <div>
+          <label>Quantity</label>
+          <input type="number" id="recQty" min="1" max="500" value="1" oninput="calcRecipe()">
+        </div>
+      </div>
+      <div id="recSelectedPreview" style="display:flex;align-items:center;gap:10px;margin-bottom:10px"></div>
+      <div class="form-row" id="recOwnedWrap"></div>
+      <div class="result-box" id="recOut"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-ticket">
+    <div class="card">
+      <h3>Ticket Shop Calculator <span>Up to 15,000 tickets</span></h3>
+      <div class="form-row">
+        <div>
+          <label>Current Single Ticket Cost (Honey)</label>
+          <input type="number" id="tkCost" min="100000" step="100000" value="100000" oninput="calcTickets()">
+        </div>
+        <div>
+          <label>Tickets to Buy (1–15,000)</label>
+          <input type="number" id="tkAmt" min="1" max="15000" value="500" oninput="calcTickets()">
+        </div>
+      </div>
+      <div class="result-box" id="tkOut"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-apikey">
+    <div class="card">
+      <h3>Dashboard Key</h3>
+      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>mist-v4</b> script to link your stats, hive, amulets, theme, and animated background.</p>
+      <label>Your Dashboard Key</label>
+      <div class="key-box">
+        <input type="password" id="apiKeyInput" readonly placeholder="Click Generate Dashboard Key">
+        <button class="chip" onclick="toggleKeyVis()">Show / Hide</button>
+        <button class="chip" onclick="copyKey()">Copy</button>
+        <button class="chip prim" onclick="generateDashboardKey()">Generate Dashboard Key</button>
+      </div>
+      <div id="keyStatus" style="font-size:11.5px;color:var(--gn);margin-top:8px;min-height:16px"></div>
+      <ol class="steps">
+        <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
+        <li>Open <b>mist-v4</b> in-game and go to the <b>Dashboard</b> tab.</li>
+        <li>Paste the key into <b>Dashboard Key</b> — it syncs live every second.</li>
+      </ol>
+      <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const LOGO_URI="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZD0iTTM3LjM4IDEuNDcgTDQwLjY4IDIxLjY2IEw2MS4xMyAyMS40MCBMNDUuMjkgMzQuMzQgTDUyLjM4IDQ2LjI3IEwxMS42MiAxNy43MyBMOC4yNSAxMi4wNyBMMjcuMzggMTkuMzEgWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik01Mi4zOCA0Ni4yNyBMNTUuNzUgNTEuOTMgTDM2LjYyIDQ0LjY5IEwyNi42MiA2Mi41MyBMMjMuMzIgNDIuMzQgTDIuODcgNDIuNjAgTDE4LjcxIDI5LjY2IEwxMS42MiAxNy43MyBaIiBmaWxsPSIjZGRlNWYxIi8+PC9zdmc+";
+document.querySelector('link[rel="icon"]').href=LOGO_URI;
+const VYTRIX_THEMES = [
+  { name:"Sable", am:"#6c72ff", am2:"#4f55e8", vi:"#8b5cf6", bg0:"#0c0c1b", c1:"#14142b", c2:"#1b1b38", c3:"#232347", bd:"#323363", pn:"#101024", ln:"#6c72ff", tx:"#f0f2ff", mu:"#8c8eb2", rd:"#ff5d6c", gn:"#5ce6a0" },
+  { name:"Honey", am:"#ffc23d", am2:"#ff8a1f", vi:"#9b5cff", bg0:"#0a0710", c1:"#1a1330", c2:"#241b3a", c3:"#2a2140", bd:"#3a2a55", pn:"#161022", ln:"#ffbe46", tx:"#f7efe0", mu:"#9a8fae", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Frost", am:"#4de3ff", am2:"#2b7bff", vi:"#7c8cff", bg0:"#060b14", c1:"#0f1a2e", c2:"#16253f", c3:"#1d3050", bd:"#2a4470", pn:"#0a1222", ln:"#4de3ff", tx:"#eef6ff", mu:"#8fa3bf", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Orchid", am:"#ff5db1", am2:"#c026d3", vi:"#8b5cf6", bg0:"#0e0614", c1:"#1f1030", c2:"#2b1741", c3:"#34204f", bd:"#55307a", pn:"#1a0c26", ln:"#ff5db1", tx:"#f9eef6", mu:"#b08fae", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Matrix", am:"#6dffb0", am2:"#10b981", vi:"#22d3ee", bg0:"#040a07", c1:"#0b1a12", c2:"#11261a", c3:"#17331f", bd:"#1f4a30", pn:"#08140e", ln:"#6dffb0", tx:"#e9fff3", mu:"#7fa894", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Ember", am:"#ff6a4d", am2:"#e11d48", vi:"#f59e0b", bg0:"#100606", c1:"#230f10", c2:"#2e1516", c3:"#3a1b1c", bd:"#6a2a2c", pn:"#1e0c0c", ln:"#ff6a4d", tx:"#fff0ec", mu:"#b88a86", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Void", am:"#e5e5e5", am2:"#9ca3af", vi:"#6b7280", bg0:"#070707", c1:"#141414", c2:"#1c1c1c", c3:"#262626", bd:"#3a3a3a", pn:"#101010", ln:"#ffffff", tx:"#f5f5f5", mu:"#9a9a9a", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Sunset", am:"#ffb347", am2:"#ff5e62", vi:"#c471ed", bg0:"#120815", c1:"#241028", c2:"#2f1634", c3:"#3b1d40", bd:"#65306b", pn:"#1e0e20", ln:"#ffb347", tx:"#fff4eb", mu:"#b58fae", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Ocean", am:"#5eead4", am2:"#0ea5e9", vi:"#818cf8", bg0:"#04101a", c1:"#0a1f30", c2:"#102a40", c3:"#163650", bd:"#24506f", pn:"#081824", ln:"#5eead4", tx:"#ecfeff", mu:"#89aabd", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Dark", am:"#f4f4f5", am2:"#b9b9bf", vi:"#b9b9bf", bg0:"#0a0a0b", c1:"#111112", c2:"#171718", c3:"#1f1f21", bd:"#262629", pn:"#0e0e0f", ln:"#34343a", tx:"#f4f4f5", mu:"#8d8d95", rd:"#ff5d6c", gn:"#6dffb0", bb:"#ececef", bi:"#0b0b0c", hi:"#ffffff", ac:"#d9d9dd", s1:"#ffffff", s2:"#9c9ca4", s3:"#4a4a50" },
+  { name:"White", am:"#1b1f27", am2:"#4a5260", vi:"#4a5260", bg0:"#eef0f5", c1:"#f1f3f8", c2:"#e8ebf2", c3:"#dfe3ec", bd:"#d3d8e2", pn:"#ffffff", ln:"#bfc6d4", tx:"#14161a", mu:"#6b7280", rd:"#e11d48", gn:"#16a34a", bb:"#1b1f27", bi:"#ffffff", hi:"#0b0d11", ac:"#1b1f27", s1:"#6b7587", s2:"#1a1d24", s3:"#0b0d11" },
+  { name:"Midnight", am:"#a9c8ff", am2:"#6f9cf0", vi:"#8aa4ff", bg0:"#0c1631", c1:"#12204a", c2:"#172a5a", c3:"#1e3570", bd:"#2b4688", pn:"#101c40", ln:"#3a5aa8", tx:"#eaf1ff", mu:"#93a8d4", rd:"#ff6b81", gn:"#6dffb0", bb:"#a9c8ff", bi:"#0b1a3a", hi:"#ffffff", ac:"#a9c8ff", s1:"#f4f9ff", s2:"#7ea6e6", s3:"#3b5f9e" },
+  { name:"Sand", am:"#8a4b24", am2:"#b8743a", vi:"#b8743a", bg0:"#efe1c6", c1:"#f3e7cf", c2:"#ecdcbd", c3:"#e4d0aa", bd:"#d6bf94", pn:"#f8efdd", ln:"#c9ae7e", tx:"#3a2a1a", mu:"#8a7355", rd:"#c2410c", gn:"#2f8f4e", bb:"#7a4420", bi:"#fff7ec", hi:"#2a1b0e", ac:"#7a4420", s1:"#f0c79a", s2:"#9a5a2c", s3:"#5e3216" },
+  { name:"Pine", am:"#9be8c1", am2:"#58b98f", vi:"#58b98f", bg0:"#0c211a", c1:"#112c22", c2:"#16382b", c3:"#1d4636", bd:"#25584a", pn:"#0f261e", ln:"#2f6d5a", tx:"#e8fff3", mu:"#8fc0a8", rd:"#ff7a8a", gn:"#9be8c1", bb:"#9be8c1", bi:"#0b2a1e", hi:"#ffffff", ac:"#9be8c1", s1:"#f0fff6", s2:"#58b98f", s3:"#2a7a5b" },
+];
+
+let activeTheme = VYTRIX_THEMES.find(x=>x.name==="Dark");
+let bgMode = "hex";
+
+function applyThemeObj(th) {
+  if (!th || typeof th !== "object") return;
+  const base = { ...activeTheme, ...th };
+  const dv = { bb: base.am, bi: base.bg0, hi: base.tx, ac: base.am, s1: base.tx, s2: base.am, s3: base.bd };
+  Object.keys(dv).forEach(k => { if (!(k in th)) base[k] = dv[k]; });
+  activeTheme = base;
+  const r = document.documentElement.style;
+  ["bg0","pn","c1","c2","c3","bd","am","am2","vi","ln","tx","mu","rd","gn","bb","bi","hi","ac","s1","s2","s3"].forEach(k => {
+    if (activeTheme[k]) r.setProperty("--" + k, activeTheme[k]);
+  });
+  document.querySelectorAll(".sw").forEach(el => {
+    el.classList.toggle("active", el.dataset.name === activeTheme.name);
+  });
+  drawCharts();
+}
+
+function initThemeSwatches() {
+  const row = document.getElementById("themeRow");
+  VYTRIX_THEMES.forEach(th => {
+    const d = document.createElement("div");
+    d.className = "sw" + (th.name === activeTheme.name ? " active" : "");
+    d.dataset.name = th.name;
+    d.title = th.name;
+    d.style.background = `linear-gradient(135deg, ${th.am}, ${th.am2})`;
+    d.onclick = () => applyThemeObj(th);
+    row.appendChild(d);
+  });
+}
+
+function setBgMode(mode) {
+  bgMode = mode || "hex";
+  const sel = document.getElementById("bgModeSel");
+  if (sel && sel.value !== bgMode) sel.value = bgMode;
+}
+
+const bgCv = document.getElementById("bgCanvas");
+const bgCtx = bgCv.getContext("2d");
+const stars = Array.from({ length: 75 }, () => ({
+  x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.4, sp: 0.008 + Math.random() * 0.02, ph: Math.random() * Math.PI * 2
+}));
+
+function hexToRgb(hex) {
+  const h = (hex || "#ffc23d").replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function drawHexCell(cx, cy, rad) {
+  bgCtx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i;
+    const x = cx + Math.cos(a) * rad;
+    const y = cy + Math.sin(a) * rad;
+    if (i === 0) bgCtx.moveTo(x, y); else bgCtx.lineTo(x, y);
+  }
+  bgCtx.closePath();
+}
+
+// Pointer glow: hex cells near a press or drag get 10% brighter, then fade. No click effect or DOM element.
+const bgPokes = [];
+const BG_GLOW_RADIUS = 150, BG_GLOW_TIME = 1.2;
+function bgPoke(x, y) {
+  bgPokes.push({ x, y, t: performance.now() });
+  if (bgPokes.length > 12) bgPokes.shift();
+}
+function bgGlowAt(x, y, now) {
+  let g = 0;
+  for (const p of bgPokes) {
+    const age = (now - p.t) / 1000;
+    if (age < 0 || age > BG_GLOW_TIME) continue;
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d > BG_GLOW_RADIUS) continue;
+    g += (1 - d / BG_GLOW_RADIUS) * (1 - age / BG_GLOW_TIME);
+  }
+  return Math.min(1, g);
+}
+let bgLastDragPoke = 0;
+window.addEventListener("pointerdown", e => bgPoke(e.clientX, e.clientY), { passive: true });
+window.addEventListener("pointermove", e => {
+  if (!(e.buttons & 1)) return;              // only while dragging with the left button
+  const now = performance.now();
+  if (now - bgLastDragPoke < 50) return;     // throttle so the area follows the drag cheaply
+  bgLastDragPoke = now;
+  bgPoke(e.clientX, e.clientY);
+}, { passive: true });
+
+function renderBg(ts) {
+  const t = ts * 0.001;
+  const w = bgCv.width = window.innerWidth;
+  const h = bgCv.height = window.innerHeight;
+  bgCtx.clearRect(0, 0, w, h);
+  const [lr, lg, lb] = hexToRgb(activeTheme.ln || activeTheme.am);
+  const [ar, ag, ab] = hexToRgb(activeTheme.am);
+  const [vr, vg, vb] = hexToRgb(activeTheme.vi || activeTheme.am2);
+
+  if (bgMode === "hex" || bgMode === "hex_pulse") {
+    const rad = 28;
+    const dx = rad * 1.5;
+    const dy = rad * Math.sqrt(3);
+    const cols = Math.ceil(w / dx) + 2;
+    const rows = Math.ceil(h / dy) + 2;
+    bgCtx.lineWidth = 1;
+    for (let c = -1; c < cols; c++) {
+      for (let r = -1; r < rows; r++) {
+        const cx = c * dx;
+        const cy = r * dy + (c % 2 ? dy / 2 : 0);
+        let alpha = 0.06;
+        if (bgMode === "hex") {
+          const wave = Math.sin((cx + cy) * 0.009 - t * 1.55);
+          alpha = 0.03 + Math.pow(Math.max(0, wave), 2.4) * 0.24;
+        } else {
+          const seed = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453;
+          const ph = (seed - Math.floor(seed)) * Math.PI * 2;
+          alpha = 0.03 + Math.pow((Math.sin(t * 1.4 + ph) + 1) * 0.5, 2.2) * 0.22;
+        }
+        drawHexCell(cx, cy, rad - 1);
+        const glowAlpha = Math.min(1, alpha * (1 + 0.1 * bgGlowAt(cx, cy, ts)));
+        bgCtx.strokeStyle = `rgba(${lr},${lg},${lb},${glowAlpha.toFixed(3)})`;
+        bgCtx.stroke();
+      }
+    }
+  } else if (bgMode === "aurora") {
+    const g1 = bgCtx.createRadialGradient(w * (0.28 + Math.sin(t * 0.35) * 0.12), h * 0.3, 40, w * 0.35, h * 0.35, Math.max(w, h) * 0.6);
+    g1.addColorStop(0, `rgba(${ar},${ag},${ab},0.20)`);
+    g1.addColorStop(1, "rgba(0,0,0,0)");
+    bgCtx.fillStyle = g1;
+    bgCtx.fillRect(0, 0, w, h);
+    const g2 = bgCtx.createRadialGradient(w * (0.72 + Math.cos(t * 0.28) * 0.12), h * 0.68, 40, w * 0.7, h * 0.65, Math.max(w, h) * 0.55);
+    g2.addColorStop(0, `rgba(${vr},${vg},${vb},0.20)`);
+    g2.addColorStop(1, "rgba(0,0,0,0)");
+    bgCtx.fillStyle = g2;
+    bgCtx.fillRect(0, 0, w, h);
+  } else if (bgMode === "grid") {
+    const step = 42;
+    const off = (t * 12) % step;
+    bgCtx.strokeStyle = `rgba(${lr},${lg},${lb},0.10)`;
+    bgCtx.lineWidth = 1;
+    for (let x = -step; x < w + step; x += step) {
+      bgCtx.beginPath(); bgCtx.moveTo(x + off, 0); bgCtx.lineTo(x + off, h); bgCtx.stroke();
+    }
+    for (let y = -step; y < h + step; y += step) {
+      bgCtx.beginPath(); bgCtx.moveTo(0, y + off); bgCtx.lineTo(w, y + off); bgCtx.stroke();
+    }
+  } else if (bgMode === "stars") {
+    stars.forEach(s => {
+      const y = ((s.y + t * s.sp) % 1) * h;
+      const x = s.x * w;
+      const tw = 0.25 + ((Math.sin(t * 2.1 + s.ph) + 1) * 0.5) * 0.7;
+      bgCtx.fillStyle = `rgba(${ar},${ag},${ab},${tw.toFixed(3)})`;
+      bgCtx.beginPath(); bgCtx.arc(x, y, s.r, 0, Math.PI * 2); bgCtx.fill();
+    });
+  }
+  requestAnimationFrame(renderBg);
+}
+requestAnimationFrame(renderBg);
+
+const BOND_REQ = {
+  1:10, 2:40, 3:200, 4:750, 5:4000, 6:15000, 7:60000, 8:270000, 9:450000,
+  10:1.2e6, 11:2e6, 12:4e6, 13:7e6, 14:15e6, 15:120e6, 16:450e6, 17:1.9e9,
+  18:7.5e9, 19:15e9, 20:475e9, 21:4.5e12, 22:95e12, 23:500e12, 24:9.5e15
+};
+const RECIPES = {
+  "Petal Wand": { Honey: 1.5e9, "Star Jelly": 10, Glitter: 25, Enzymes: 75, "Spirit Petal": 1 },
+  "Petal Belt": { Honey: 15e9, "Star Jelly": 25, Glitter: 50, Glue: 100, "Spirit Petal": 1 },
+  "Coconut Canister": { Honey: 25e9, "Tropical Drink": 150, Coconut: 250, "Red Extract": 150, "Blue Extract": 150, "Refreshing Vial": 2 },
+  "Coconut Clogs": { Honey: 10e9, "Tropical Drink": 50, Coconut: 150, Oil: 100, Glue: 100 },
+  "Diamond Mask": { Honey: 5e9, "Blue Extract": 250, Oil: 150, Glitter: 100, "Diamond Egg": 5 },
+  "Demon Mask": { Honey: 5e9, "Red Extract": 250, Stinger: 500, Enzymes: 150, Glue: 100 },
+  "Gummy Mask": { Honey: 5e9, Glue: 250, Enzymes: 100, Oil: 100, Glitter: 100 },
+  "Gummy Boots": { Honey: 100e9, Glue: 500, Glitter: 250, "Red Extract": 250, "Blue Extract": 250 },
+  "Tide Popper": { Honey: 2.5e12, "Blue Extract": 1500, Stinger: 150, "Tropical Drink": 150, "Swirled Wax": 75, "Super Smoothie": 50 },
+  "Dark Scythe": { Honey: 2.5e12, "Red Extract": 1500, Stinger: 150, "Hard Wax": 100, "Caustic Wax": 50, "Super Smoothie": 50 },
+  "Gummyballer": { Honey: 10e12, Glue: 1500, Gumdrops: 2000, "Caustic Wax": 50, "Super Smoothie": 50, Turpentine: 5 },
+  "Turpentine": { "Super Smoothie": 10, "Caustic Wax": 10, "Star Jelly": 100, Honeysuckle: 1000 },
+  "Super Smoothie": { "Neonberry": 3, "Star Jelly": 3, "Purple Potion": 3, "Tropical Drink": 6 },
+  "Purple Potion": { "Neonberry": 3, "Red Extract": 3, "Blue Extract": 3, Glue: 3 },
+  "Swirled Wax": { "Hard Wax": 3, "Soft Wax": 9, "Purple Potion": 6, "Royal Jelly": 3333 },
+  "Caustic Wax": { "Hard Wax": 5, Enzymes: 5, "Neonberry": 25, "Royal Jelly": 5252 },
+  "Glitter": { "Moon Charm": 25, "Magic Bean": 1 },
+};
+const TIER_COLORS = { Supreme:"#38bdf8", Diamond:"#67e8f9", Gold:"#fbbf24", Silver:"#cbd5e1", Bronze:"#d97706", Moon:"#fde047", "King Beetle":"#34d399" };
+const NECTAR_COLORS = { Comforting:"#38bdf8", Motivating:"#c084fc", Satisfying:"#f472b6", Refreshing:"#4ade80", Invigorating:"#fb7185" };
+
+const IMG_CACHE_KEY = "vytx_img_cache_v1";
+const KEY_STORAGE = "vytx_dashboard_key";
+const imgCache = (() => { try { return JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); } catch { return {}; } })();
+const inFlightImg = new Map();
+
+function saveImgCache() { try { localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); } catch {} }
+
+const AUTH_STORAGE = "vytx_account_auth_v1";
+function getAccountAuth(){try{return JSON.parse(localStorage.getItem(AUTH_STORAGE)||"{}")}catch{return{}}}
+function saveAccountAuth(a){try{localStorage.setItem(AUTH_STORAGE,JSON.stringify(a))}catch{}}
+async function bindAccountAuth(discordId, username){
+  const key = getApiKey();
+  const auth = { discordId: String(discordId||"").trim(), username: String(username||"").trim(), key, updatedAt: Date.now() };
+  saveAccountAuth(auth);
+  if (location.protocol !== "file:" && auth.discordId) {
+    try {
+      const r = await fetch("/api/auth/bind", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(auth) });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.apiKey) {
+          localStorage.setItem(KEY_STORAGE, d.apiKey);
+          const inp = document.getElementById("apiKeyInput");
+          if (inp) inp.value = d.apiKey;
+        }
+      }
+    } catch {}
+  }
+}
+
+function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); }
+function extractAssetId(val) {
+  if (!val) return null;
+  const s = String(val);
+  const m = s.match(/rbxassetid:\/\/(\d+)/i) || s.match(/^(\d{5,})$/);
+  return m ? m[1] : null;
+}
+function normalizeWikiTitle(name) {
+  const n = String(name || "").trim();
+  const l = n.toLowerCase();
+  if (l.includes("star amulet")) return "Star Amulet";
+  if (l.includes("ant amulet")) return "Ant Amulet";
+  if (l.includes("moon amulet")) return "Moon Amulet";
+  if (l.includes("king beetle")) return "King Beetle Amulet";
+  if (l.includes("stick bug") || l.includes("stick amulet")) return "Stick Bug Amulet";
+  if (l.includes("shell amulet") || l.includes("snail amulet")) return "Shell Amulet";
+  if (l.includes("cog amulet")) return "Cog Amulet";
+  if (l === "com" || l === "comforting") return "Comforting Nectar";
+  if (l === "mot" || l === "motivating") return "Motivating Nectar";
+  if (l === "sat" || l === "satisfying") return "Satisfying Nectar";
+  if (l === "ref" || l === "refreshing") return "Refreshing Nectar";
+  if (l === "inv" || l === "invigorating") return "Invigorating Nectar";
+  return n;
+}
+const wikiNeg = new Set();
+function wikiScore(pageTitle, title) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/\.[a-z0-9]+$/i, "").replace(/[^a-z0-9]/g, "");
+  const target = norm(title), n = norm(pageTitle);
+  if (!target || !n) return -1;
+  if (n === target) return 100;
+  if (n === target + "icon" || n === target + "bee" || n === target + "token") return 92;
+  if (n.startsWith(target) && n.length <= target.length + 10) return 70;
+  if (n.includes(target) && !/stamp|hivesticker|outline|profile|design|meme|generator/.test(n)) return 35;
+  return -1;
+}
+const WIKI_EXTS = /\.(png|jpe?g|webp|gif)$/i;
+const WIKI_VARIANTS = [[".png", 100], [" Icon.png", 95], [" Item.png", 90], [" Bee.png", 85], [" Token.png", 80]];
+function wikiPageUrl(page) {
+  const t = String(page?.title || "");
+  if (!WIKI_EXTS.test(t)) return null;
+  if (/hivesticker|stamp|outline|builder|shop|meme|generator|discord|profile/i.test(t)) return null;
+  const info = (page.imageinfo || [])[0];
+  return info?.thumburl || info?.url || null;
+}
+async function fetchWikiImage(title) {
+  if (!title) return null;
+  const key = "wiki:" + title.toLowerCase();
+  if (imgCache[key]) return imgCache[key];
+  if (wikiNeg.has(key)) return null;
+  if (inFlightImg.has(key)) return inFlightImg.get(key);
+  const p = (async () => {
+    try {
+      let url = null;
+      // 1) Exact file names only: "<Name>.png", "<Name> Icon.png", ... This avoids
+      //    picking field/quest/audio files that only contain the word.
+      const exactTitles = WIKI_VARIANTS.map(v => "File:" + title + v[0]).join("|");
+      const exRes = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=imageinfo&iiprop=url&iiurlwidth=320&titles=${encodeURIComponent(exactTitles)}&format=json&origin=*`);
+      const exData = await exRes.json();
+      let best = null, bestScore = -1;
+      for (const page of Object.values(exData?.query?.pages || {})) {
+        const t = String(page.title || "").replace(/^File:/i, "").toLowerCase();
+        for (const [suffix, score] of WIKI_VARIANTS) {
+          if (t === (title + suffix).toLowerCase() && score > bestScore && wikiPageUrl(page)) { best = page; bestScore = score; }
+        }
+      }
+      url = best ? wikiPageUrl(best) : null;
+      // 2) Ranked file search (namespace 6) when there is no exact file.
+      if (!url) {
+        const res = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(title)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*`);
+        const data = await res.json();
+        best = null; bestScore = -1;
+        for (const page of Object.values(data?.query?.pages || {})) {
+          const u = wikiPageUrl(page);
+          if (!u) continue;
+          const score = wikiScore(String(page.title || "").replace(/^File:/i, ""), title);
+          if (score > bestScore) { bestScore = score; best = page; }
+        }
+        url = bestScore >= 35 && best ? wikiPageUrl(best) : null;
+      }
+      // 3) Article lead image as the last resort.
+      if (!url) {
+        const res2 = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=pageimages&pithumbsize=320&titles=${encodeURIComponent(title)}&format=json&origin=*`);
+        const p2 = Object.values((await res2.json())?.query?.pages || {})[0];
+        url = p2?.thumbnail?.source || null;
+      }
+      if (url) { imgCache[key] = url; saveImgCache(); return url; }
+      wikiNeg.add(key);
+      return null;
+    } catch { wikiNeg.add(key); return null; }
+    finally { inFlightImg.delete(key); }
+  })();
+  inFlightImg.set(key, p);
+  return p;
+}
+function natroIconKey(n) { return String(n || "").replace(/[^A-Za-z0-9]/g, ""); }
+const ICON_KINDS = new Set(["planter", "nectar", "field", "item", "buff", "amulet", "bee", "natro", "auto"]);
+function attachImg(imgEl, opts = {}) {
+  const name = String(opts.name || opts.fallbackTitle || "").trim();
+  const kind = ICON_KINDS.has(String(opts.kind || "").toLowerCase()) ? String(opts.kind).toLowerCase() : "auto";
+  const clean = natroIconKey(name);
+  const queue = [];
+  const natro = (n, k) => `/assets/natro/${encodeURIComponent(natroIconKey(n))}.png?kind=${encodeURIComponent(k)}`;
+  if (opts.url && /^https?:\/\//i.test(opts.url)) queue.push(opts.url);
+  const aid = extractAssetId(opts.assetId || opts.url);
+  if (aid) queue.push(`/api/rblx-thumb?id=${aid}`);
+  const http = location.protocol !== "file:";
+  if (http && clean) {
+    if (kind === "nectar") queue.push(natro(name.replace(/\s*Nectar$/i, "") + " Nectar", "nectar"), natro(name, "nectar"));
+    else if (kind === "field") queue.push(`/assets/fields/${encodeURIComponent(String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}.png`);
+    else if (kind === "planter") queue.push(natro(name, "planter"));
+    else if (kind === "buff") queue.push(natro(name, "buff"));
+    else if (kind === "item") queue.push(natro(name, "item"));
+    else if (kind === "bee" || kind === "amulet") { /* wiki artwork is more accurate */ }
+    else if (kind === "natro") queue.push(natro(name, "natro"));
+    else if (!/\b(bee|amulet|field|patch|forest)\b/i.test(name)) queue.push(natro(name, "natro"));
+  }
+  imgEl.alt = name;
+  imgEl.dataset.iconName = name;
+  imgEl.style.visibility = "";
+  let triedWiki = false;
+  const fallback = () => {
+    imgEl.onerror = null;
+    imgEl.onload = null;
+    imgEl.style.display = "none";
+    const parent = imgEl.parentElement;
+    if (parent && !parent.querySelector(".img-fallback")) {
+      const badge = document.createElement("span");
+      badge.className = "img-fallback";
+      badge.textContent = String(name || "?").replace(/\s*Bee$/i, "").split(/\s+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase() || "•";
+      badge.setAttribute("aria-label", name);
+      badge.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--mu);font-size:11px;font-weight:900;letter-spacing:.4px;background:linear-gradient(135deg,#2a2740,#14121f);border-radius:8px";
+      parent.appendChild(badge);
+    }
+  };
+  const tryWiki = async () => {
+    if (triedWiki) { fallback(); return; }
+    triedWiki = true;
+    const w = await fetchWikiImage(normalizeWikiTitle(opts.fallbackTitle || name));
+    if (w) {
+      imgEl.onerror = fallback;
+      imgEl.style.display = "";
+      imgEl.src = w;
+    } else fallback();
+  };
+  imgEl.onerror = () => {
+    if (queue.length) imgEl.src = queue.shift();
+    else tryWiki();
+  };
+  if (queue.length) imgEl.src = queue.shift();
+  else tryWiki();
+}
+
+function fmt(n) {
+  n = Number(n) || 0;
+  const a = Math.abs(n), s = n < 0 ? "-" : "";
+  if (a >= 1e18) return s + (a/1e18).toFixed(3) + "Qn";
+  if (a >= 1e15) return s + (a/1e15).toFixed(3) + "Qd";
+  if (a >= 1e12) return s + (a/1e12).toFixed(3) + "T";
+  if (a >= 1e9) return s + (a/1e9).toFixed(2) + "B";
+  if (a >= 1e6) return s + (a/1e6).toFixed(2) + "M";
+  if (a >= 1e3) return s + (a/1e3).toFixed(1) + "K";
+  return s + Math.round(a).toLocaleString();
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  return [Math.floor(sec/3600), Math.floor((sec%3600)/60), sec%60].map(v => String(v).padStart(2,"0")).join(":");
+}
+const tip = document.getElementById("tip");
+function bindTip(el, title, lines) {
+  el.onmouseenter = e => {
+    tip.innerHTML = `<strong>${title}</strong>` + (lines || []).map(l => `<div class="stat">${l}</div>`).join("");
+    tip.style.display = "block";
+    tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + "px";
+    tip.style.top = Math.min(window.innerHeight - 140, e.clientY + 14) + "px";
+  };
+  el.onmousemove = e => {
+    tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + "px";
+    tip.style.top = Math.min(window.innerHeight - 140, e.clientY + 14) + "px";
+  };
+  el.onmouseleave = () => { tip.style.display = "none"; };
+}
+function go(id, btn) {
+  document.querySelectorAll(".page").forEach(p => {
+    p.classList.remove("active");
+    p.hidden = true;
+    p.setAttribute("aria-hidden", "true");
+  });
+  const selectedPage = document.getElementById("page-" + id);
+  if (!selectedPage) return;
+  selectedPage.hidden = false;
+  selectedPage.setAttribute("aria-hidden", "false");
+  selectedPage.classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const names = { home: "Home", session: "Session", graphs: "Macro Graphs", hive: "Hive Layout", bond: "Bond Calculator", recipe: "Recipe Calculator", ticket: "Ticket Shop", apikey: "Dashboard Key" };
+  document.getElementById("pmLabel").textContent = names[id] || id;
+  document.getElementById("pageTitle").textContent = names[id] || id;
+  document.getElementById("pmList").classList.remove("open");
+  document.querySelectorAll(".pm-list .nav-btn").forEach(b => b.classList.toggle("active", b.getAttribute("onclick").includes("'" + id + "'")));
+  if (id === "graphs") drawCharts();
+}
+function toggleMenu(e) { e && e.stopPropagation(); document.getElementById("pmList").classList.toggle("open"); }
+document.addEventListener("click", () => document.getElementById("pmList").classList.remove("open"));
+function splitUnit(n) {
+  const t = String(fmt(n)); const m = t.match(/^(-?[\d.,]+)\s*([A-Za-z]*)$/);
+  if (!m) return t;
+  let num = m[1]; if (num.includes('.')) num = num.replace(/0+$/, '').replace(/\.$/, '');
+  return `${num}${m[2] ? `<small>${m[2]}</small>` : ""}`;
+}
+
+let currentState = null;
+const ownedState = {};
+
+function renderState(s) {
+  currentState = s;
+
+
+  const hasKey = !!getApiKey();
+  const hasData = !!(s && (s.updatedAt || s.username || (s.hive && s.hive.length) || (s.amulets && s.amulets.length) || s.currentHoney > 0));
+  document.getElementById("runDot").classList.toggle("online", !!s?.online);
+  const banner = document.getElementById("syncBanner");
+  if (hasData) {
+    banner.className = "sync-banner ok";
+    banner.innerHTML = `<span>${s.online ? "Connected" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
+  } else if (hasKey) {
+    banner.className = "sync-banner";
+    banner.innerHTML = `<span>Key ready — paste it into <b>mist-v4 → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
+  } else {
+    banner.className = "sync-banner";
+    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>mist-v4 → Webhook → Dashboard Key</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
+  }
+
+  document.getElementById("acctName").textContent = s?.username || (hasKey ? "Waiting for Script" : "Not Connected");
+  document.getElementById("acctSub").textContent = hasData
+    ? `${s.online ? "Online" : "Offline"}${s.updatedAt ? " · Updated " + new Date(s.updatedAt).toLocaleTimeString() : ""}`
+    : "Generate a Dashboard Key and paste it into your script's Dashboard tab.";
+
+  const av = document.getElementById("acctAvatar");
+  if (s?.avatarUrl) { av.src = s.avatarUrl; av.style.display = "block"; }
+  else if (s?.userId) { av.src = `/api/rblx-thumb?type=avatar&id=${encodeURIComponent(s.userId)}`; av.style.display = "block"; }
+  else { av.style.display = "none"; }
+
+  document.getElementById("kpiUptime").textContent = hasData ? fmtTime(s.uptime) : "—";
+  document.getElementById("kpiHoney").innerHTML = hasData ? splitUnit(s.currentHoney) : "—";
+  document.getElementById("sessHoney").innerHTML = hasData ? splitUnit(s.sessionHoney) : "&mdash;";
+  document.getElementById("honeyHr").innerHTML = hasData ? splitUnit(s.honeyPerHour) : "&mdash;";
+  document.getElementById("stTask").textContent = hasData ? (s.online ? (s.task || "Idle") : "Offline") : "Offline";
+  document.getElementById("stField").textContent = hasData ? (s.field || "-") : "No data yet";
+  document.getElementById("rowTask").textContent = hasData ? (s.task || "-") : "—";
+  document.getElementById("rowField").textContent = hasData ? (s.field || "-") : "—";
+  document.getElementById("rowFps").textContent = hasData && s.fps ? Math.round(s.fps) : "—";
+  const bagPct = hasData && s.capacity > 0 ? Math.min(100, Math.round(s.pollen / s.capacity * 100)) : 0;
+  document.getElementById("bagBar").style.width = bagPct + "%";
+  document.getElementById("rowBag").textContent = hasData && s.capacity > 0 ? bagPct + "%" : "—";
+  document.getElementById("tglOnline").classList.toggle("on", !!s?.online);
+  document.getElementById("tglRun").classList.toggle("on", !!s?.online && s?.running !== false);
+
+  renderAmulets(s?.amulets || []);
+  renderBlender(s?.blender || null);
+  renderPlanters(s?.planters || []);
+  renderGuidingStar(s?.guidingStar || []);
+  renderLogs(s?.logs || []);
+  renderNectars(s?.nectars || {});
+  renderHive(s?.hive || []);
+  renderOverview(s, hasData);
+  drawCharts();
+
+  if (s?.inventory && typeof s.inventory === "object") {
+    Object.entries(s.inventory).forEach(([k, v]) => { if (typeof v === "number") ownedState[k] = v; });
+    buildRecipeInputs();
+  }
+  updateBondInputs(s);
+  calcBond();
+  if (s?.ticketCost > 0) {
+    document.getElementById("tkCost").value = s.ticketCost;
+    calcTickets();
+  }
+}
+
+function renderAmulets(amulets) {
+  const wrap = document.getElementById("amuletsWrap");
+  if (!amulets.length) { wrap.innerHTML = `<div class="empty" style="width:100%">Waiting for your amulets.</div>`; return; }
+  wrap.innerHTML = "";
+  amulets.forEach(am => {
+    const item = typeof am === "string" ? { name: am } : am;
+    const name = item.name || "Amulet";
+    const tier = item.tier || (name.split(" ")[0] in TIER_COLORS ? name.split(" ")[0] : "");
+    const c = document.createElement("div");
+    c.className = "amulet";
+    c.style.borderColor = TIER_COLORS[tier] || TIER_COLORS[name] || "var(--am)";
+    const img = document.createElement("img");
+    attachImg(img, { name, kind: "amulet", assetId: item.assetId || item.iconId, url: item.iconUrl || item.image });
+    c.appendChild(img);
+    const lines = Array.isArray(item.stats) ? [...item.stats] : [];
+    if (item.passive) lines.unshift(`Passive: ${item.passive}`);
+    bindTip(c, name, lines);
+    wrap.appendChild(c);
+  });
+}
+function renderBlender(bl) {
+  const wrap = document.getElementById("blenderWrap");
+  if (!bl || !bl.item) { wrap.innerHTML = `<div class="empty">Waiting for blender data.</div>`; return; }
+  const done = Number(bl.done) || 0, total = Math.max(1, Number(bl.total) || 1);
+  wrap.innerHTML = `<div class="blender-row"><div class="icon-box"><img id="blenderImg" alt=""></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>${bl.item}</span><span class="mono" style="color:var(--am)">${done.toLocaleString()} / ${total.toLocaleString()}</span></div><div class="prog"><div style="width:${Math.min(100,(done/total)*100).toFixed(1)}%"></div></div><div style="font-size:11px;color:var(--mu)">${bl.timeLeft ? bl.timeLeft + " left" : (bl.timeLeftSec ? fmtTime(bl.timeLeftSec) + " left" : "")}</div></div></div>`;
+  attachImg(document.getElementById("blenderImg"), { name: bl.item, kind: "item", assetId: bl.assetId, url: bl.iconUrl });
+}
+function renderPlanters(planters) {
+  const card = document.getElementById("plantersCard"), wrap = document.getElementById("plantersWrap");
+  card.style.display = "block";
+  if (!planters.length) { wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">No active planters detected.</div>`; return; }
+  wrap.innerHTML = "";
+  planters.forEach(p => {
+    const el = document.createElement("div");
+    el.className = "planter-card";
+    el.innerHTML = `<div class="planter-icons"><img class="main" alt="">${p.nectar ? `<img class="sub n-img" alt="">` : ""}${p.field ? `<img class="sub f-img" alt="">` : ""}</div><div class="mono" style="font-size:12.5px;font-weight:800;color:var(--am)">${Math.round(Number(p.pct)||0)}%</div>`;
+    attachImg(el.querySelector(".main"), { name: p.name || p.planter, kind: "planter", assetId: p.assetId, url: p.iconUrl });
+    if (p.nectar) attachImg(el.querySelector(".n-img"), { name: p.nectar + " Nectar", kind: "nectar" });
+    if (p.field) attachImg(el.querySelector(".f-img"), { name: p.field, kind: "field" });
+    bindTip(el, p.name || p.planter || "Planter", [p.field && `Field: ${p.field}`, p.nectar && `Nectar: ${p.nectar}`, `Growth: ${Math.round(Number(p.pct)||0)}%`].filter(Boolean));
+    wrap.appendChild(el);
+  });
+}
+function renderGuidingStar(gs) {
+  const wrap = document.getElementById("gsWrap");
+  if (!gs.length) { wrap.innerHTML = `<div class="empty">Waiting for Guiding Star data.</div>`; return; }
+  const grid = document.createElement("div");
+  grid.className = "gs-grid";
+  gs.forEach(entry => {
+    const c = document.createElement("div");
+    c.className = "gs-card";
+    const img = document.createElement("img");
+    attachImg(img, { name: entry.field, kind: "field", assetId: entry.assetId, url: entry.iconUrl });
+    const pct = document.createElement("div");
+    pct.className = "mono"; pct.style.cssText = "font-size:18px;font-weight:900;color:var(--am)"; pct.textContent = `${entry.pct}%`;
+    c.append(img, pct);
+    bindTip(c, entry.field || "Field", [`Guiding Star Chance: ${entry.pct}%`]);
+    grid.appendChild(c);
+  });
+  wrap.innerHTML = ""; wrap.appendChild(grid);
+}
+function renderLogs(logs) {
+  const tb = document.getElementById("logBody");
+  if (!logs.length) { tb.innerHTML = `<tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>`; return; }
+  tb.innerHTML = logs.slice(0, 40).map(l => `<tr><td class="mono">${l.ts ? new Date(l.ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : (l.time || "")}</td><td>${typeof l === "string" ? l : (l.msg || l.message || "")}</td></tr>`).join("");
+}
+function renderNectars(nectars) {
+  const wrap = document.getElementById("nectarWrap");
+  const entries = Object.entries(nectars || {});
+  if (!entries.length) { wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">Waiting for nectar levels.</div>`; return; }
+  wrap.innerHTML = "";
+  entries.forEach(([name, rawVal]) => {
+    const val = typeof rawVal === "object" ? Number(rawVal.pct) || 0 : Number(rawVal) || 0;
+    const pct = val > 100 ? Math.min(100, (val / 86400) * 100) : Math.max(0, Math.min(100, val));
+    const div = document.createElement("div");
+    div.className = "ring";
+    div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${Math.round(pct)}%</div>`;
+    attachImg(div.querySelector("img"), { name: name + " Nectar", kind: "nectar" });
+    bindTip(div, name + " Nectar", [`${Math.round(pct)}%`]);
+    wrap.appendChild(div);
+  });
+}
+
+// Tile colour follows rarity and face colour follows the bee's colour, like the in-game hive.
+const BEE_RARITY = {
+  "#a9782f": ["basic"],
+  "#dcdce4": ["bomber","brave","bumble","cool","hasty","looker","rad","rascal","stubborn"],
+  "#f2cd2b": ["bubble","bucko","commander","demo","exhausted","fire","frosty","honey","rage","riley","shocked"],
+  "#62f5e0": ["baby","carpenter","demon","diamond","lion","music","ninja","shy"],
+  "#bda4ff": ["buoyant","fuzzy","precise","spicy","tadpole","vector"],
+  "#a6ee6a": ["bear","cobalt","crimson","digital","festive","gummy","photon","puppy","tabby","vicious","windy"]
+};
+const BLUE_BEES = ["bubble","bucko","bumble","cool","cobalt","diamond","frosty","ninja","buoyant","tadpole"];
+const RED_BEES = ["rascal","rage","fire","demo","demon","riley","spicy","precise","crimson","festive"];
+function beeKey(name) { return String(name || "").toLowerCase().replace(/[^a-z]/g, "").replace(/bee$/, ""); }
+function beeTitle(name) { const k = beeKey(name); return k ? k.charAt(0).toUpperCase() + k.slice(1) + " Bee" : "Unknown Bee"; }
+function hiveBeeColor(name) {
+  const k = beeKey(name);
+  return Object.keys(BEE_RARITY).find(c => BEE_RARITY[c].includes(k)) || "#dcdce4";
+}
+function beeFaceColor(name) {
+  const k = beeKey(name);
+  return BLUE_BEES.includes(k) ? "#1f86d0" : RED_BEES.includes(k) ? "#d8362c" : "#111111";
+}
+// The white face art is used as a mask so it can take the bee's colour.
+function attachFace(el, beeName) {
+  const url = `/api/bee-face?name=${encodeURIComponent(beeName)}`;
+  const probe = new Image();
+  probe.onload = () => {
+    el.classList.add("bee-tint");
+    el.style.setProperty("--face", `url("${url}")`);
+    el.style.setProperty("--facec", beeFaceColor(beeName));
+  };
+  probe.onerror = () => { el.classList.add("missing"); el.textContent = beeName.replace(/ Bee$/, ""); };
+  probe.src = url;
+}
+function shareHive() {
+  const url = location.origin + location.pathname + "#hive";
+  const b = document.getElementById("hiveShareBtn");
+  const done = () => { if (b) { b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Share"; }, 1400); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(done); else done();
+}
+function renderHive(hive) {
+  const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta"), comp = document.getElementById("hiveComposition");
+  const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
+  if (!entries.length) {
+    meta.textContent = "Current hive composition";
+    wrap.innerHTML = `<div class="empty">Connect your Dashboard Key and run mist-v4 to load your live hive.</div>`;
+    if (comp) comp.innerHTML = `<div class="empty">No bees synced yet.</div>`;
+    return;
+  }
+  const seen = new Set();
+  const unique = entries.filter((b, i) => {
+    const key = Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)) ? `${b.x}:${b.y}` : `slot:${i}`;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+  const withCoords = unique.filter(b => Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)));
+  const hasCoords = withCoords.length > 0;
+  const cols = 5;
+  const colMap = new Map();
+  if (hasCoords) {
+    const minX = Math.min(...withCoords.map(b => Number(b.x))), maxX = Math.max(...withCoords.map(b => Number(b.x)));
+    for (let x = minX; x <= maxX; x++) colMap.set(x, []);
+    withCoords.forEach(b => colMap.get(Number(b.x)).push(b));
+    unique.forEach((b, i) => { if (!withCoords.includes(b)) colMap.get(minX + (i % cols)).push(b); });
+  } else {
+    for (let c = 0; c < cols; c++) colMap.set(c, []);
+    unique.forEach((b, i) => colMap.get(i % cols).push(b));
+  }
+  meta.textContent = `Current hive composition for ${currentState?.username || "your hive"} · ${unique.length} bees`;
+  const colsEl = document.createElement("div"); colsEl.className = "hive-cols";
+  let ci = 0;
+  for (const list of colMap.values()) {
+    if (!list.length) { ci++; continue; }
+    const col = document.createElement("div"); col.className = "hive-col" + (ci % 2 === 1 ? " raised" : "");
+    // fill holes between slot 1 and the column's highest bee so rows stay aligned
+    const stacked = list.slice();
+    if (hasCoords) {
+      const lowY = Math.min(...withCoords.map(b => Number(b.y))), highY = Math.max(...list.map(b => Number(b.y) || lowY));
+      for (let y = lowY; y <= highY; y++) if (!list.some(b => Number(b.y) === y)) stacked.push({ y, hole: true });
+    }
+    stacked.sort((a, b) => (Number(b.y) || 0) - (Number(a.y) || 0)).forEach(b => {
+      if (b.hole) { const e = document.createElement("div"); e.className = "hex empty"; e.innerHTML = '<div class="hex-in"></div>'; col.appendChild(e); return; }
+      const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
+      const wikiName = beeTitle(beeName);
+      const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
+      const gifted = b.gifted === true || b.gifted === "true";
+      const d = document.createElement("div"); d.className = "hex" + (gifted ? " gifted" : "");
+      d.style.setProperty("--hexc", hiveBeeColor(wikiName));
+      d.innerHTML = `<div class="hex-in"></div><span class="hex-face"></span><span class="hex-lv">${level}</span>`;
+      attachFace(d.querySelector(".hex-face"), wikiName);
+      bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
+      col.appendChild(d);
+    });
+    colsEl.appendChild(col);
+    ci++;
+  }
+  wrap.replaceChildren(colsEl);
+  const counts = new Map();
+  unique.forEach(b => {
+    const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
+    const wikiName = beeTitle(beeName);
+    const rec = counts.get(wikiName) || { total: 0, gifted: 0, levels: [], sample: b };
+    rec.total++; if (b.gifted === true || b.gifted === "true") rec.gifted++;
+    rec.levels.push(Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))));
+    counts.set(wikiName, rec);
+  });
+  const rows = [...counts.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
+  if (comp) {
+    comp.innerHTML = "";
+    rows.forEach(([wikiName, rec]) => {
+      const lvMin = Math.min(...rec.levels), lvMax = Math.max(...rec.levels);
+      const row = document.createElement("div"); row.className = "comp-row";
+      row.innerHTML = `<div class="comp-ico"><span style="display:block;width:26px;height:26px"></span></div><div class="comp-name"></div><span class="comp-count">x${rec.total}</span>` + (rec.gifted > 0 ? `<span class="comp-count gift">x${rec.gifted}</span>` : "");
+      row.querySelector(".comp-name").textContent = wikiName;
+      row.querySelector(".comp-ico").style.background = hiveBeeColor(wikiName);
+      attachFace(row.querySelector(".comp-ico span"), wikiName);
+      bindTip(row, wikiName, [`Count: ${rec.total}`, `Gifted: ${rec.gifted}`, `Level ${lvMin === lvMax ? lvMin : lvMin + "–" + lvMax}`]);
+      comp.appendChild(row);
+    });
+  }
+}
+function drawArea(id, vals, c1, c2, fillAlpha) {
+  const cv = document.getElementById(id);
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const w = Math.max(320, cv.clientWidth || 800), h = 150;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.height = h + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!vals || vals.length < 2) {
+    ctx.fillStyle = "rgba(155,147,181,0.7)";
+    ctx.font = "700 22px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("WAITING FOR LIVE HISTORY...", w / 2, h / 2);
+    return;
+  }
+  const max = Math.max(...vals, 1);
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const x = (i / (vals.length - 1)) * w, y = h - 18 - (v / max) * (h - 36);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = c1; ctx.lineWidth = 4; ctx.stroke();
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, c1 + (fillAlpha || "66"));
+  g.addColorStop(1, c2 + "05");
+  ctx.fillStyle = g; ctx.fill();
+}
+function saveNatroCard() {
+  const img = document.getElementById("natroCard");
+  if (!img || img.hidden || !img.src) return;
+  const a = document.createElement("a");
+  a.href = img.src;
+  a.download = "mist-v4-graphs.png";
+  a.click();
+}
+function drawCharts() {
+  const img = document.getElementById("natroCard");
+  const empty = document.getElementById("natroEmpty");
+  if (!img || !empty) return;
+  const key = getApiKey();
+  const stamp = currentState && currentState.updatedAt;
+  if (!key || location.protocol === "file:" || !stamp) {
+    img.hidden = true;
+    empty.hidden = false;
+    empty.textContent = key ? "Waiting for live telemetry from the script." : "Connect your Dashboard Key to see graphs.";
+    return;
+  }
+  const sig = key + ":" + stamp;
+  if (img.dataset.sig === sig) return;
+  img.dataset.sig = sig;
+  img.onload = () => { img.hidden = false; empty.hidden = true; };
+  img.onerror = () => { img.dataset.sig = ""; img.hidden = true; empty.hidden = false; empty.textContent = "Graph image unavailable. It will retry on the next sync."; };
+  img.src = `/api/graph.png?key=${encodeURIComponent(key)}&v=${stamp}&tz=${new Date().getTimezoneOffset()}`;
+}
+const bondState = { hive: [], inventory: {}, bondBuffs: {} };
+function fmtTreats(n) {
+  n = Number(n) || 0; const a = Math.abs(n);
+  if (a >= 1e12) return (n / 1e12).toFixed(2) + "T";
+  if (a >= 1e9) return (n / 1e9).toFixed(3) + "B";
+  if (a >= 1e6) return (n / 1e6).toFixed(3) + "M";
+  if (a >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return Math.round(n).toLocaleString("en-US");
+}
+function bondHiveCounts(hive) {
+  const counts = new Map();
+  let total = 0;
+  (Array.isArray(hive) ? hive : []).forEach(b => {
+    if (!b || typeof b !== "object") return;
+    const nm = String(b.bee || b.name || b.beeType || "").trim();
+    if (!nm || nm.toLowerCase() === "empty") return;
+    const lv = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
+    counts.set(lv, (counts.get(lv) || 0) + 1);
+    total++;
+  });
+  return { counts, total };
+}
+function updateBondInputs(s) {
+  bondState.hive = Array.isArray(s?.hive) ? s.hive : [];
+  bondState.inventory = (s && typeof s.inventory === "object" && s.inventory) || {};
+  bondState.bondBuffs = (s && typeof s.bondBuffs === "object" && s.bondBuffs) || {};
+  const haveTreats = Number(bondState.inventory.Treats ?? bondState.inventory.treats ?? 0) || 0;
+  const treatsEl = document.getElementById("bondTreatsHave");
+  if (treatsEl && document.activeElement !== treatsEl) treatsEl.value = Math.max(0, Math.floor(haveTreats));
+  const { counts, total } = bondHiveCounts(bondState.hive);
+  const meta = document.getElementById("bondHiveMeta");
+  if (meta) {
+    if (total) {
+      const lvs = [...counts.keys()].sort((a, b) => a - b);
+      meta.textContent = `${total} bees synced · levels ${lvs[0]}–${lvs[lvs.length - 1]} · whole-hive leveling plan`;
+    } else {
+      meta.textContent = "No hive synced yet · switch Load Hive From to Manual plan if needed";
+    }
+  }
+}
+function calcBond() {
+  const out = document.getElementById("bondOut");
+  if (!out) return;
+  const source = document.getElementById("bondSource")?.value || "live";
+  const targetEl = document.getElementById("bondTargetLevel");
+  const target = Math.max(2, Math.min(24, parseInt(targetEl?.value) || 18));
+  const custom = Math.max(0, Number(document.getElementById("bondCustomBonus")?.value) || 0);
+  const manualRow = document.getElementById("bondManualRow");
+  if (manualRow) manualRow.style.display = source === "manual" ? "" : "none";
+  const buffs = bondState.bondBuffs || {};
+  const moonPct = Math.max(0, Number(buffs.moonAmulet) || 0);
+  const puppyPct = buffs.giftedPuppy ? 20 : 0;
+  const reindeerPct = Math.max(0, Number(buffs.reindeerAntlers) || 0);
+  const bpt = 10 * (1 + (custom + moonPct + puppyPct + reindeerPct) / 100);
+  const tv = document.getElementById("bondTreatValue"); if (tv) tv.textContent = bpt.toFixed(1);
+  const setBuff = (id, active, text) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = active ? `✓ Active (+${text}%)` : "✕ Inactive";
+    el.className = active ? "on" : "off";
+  };
+  setBuff("bondPuppyState", puppyPct > 0, puppyPct);
+  setBuff("bondMoonState", moonPct > 0, moonPct);
+  const { counts, total } = bondHiveCounts(bondState.hive);
+  const sourceCounts = new Map();
+  if (source === "manual") {
+    const n = Math.max(1, Math.min(50, parseInt(document.getElementById("bondManualBees")?.value) || 1));
+    sourceCounts.set(1, n);
+  } else if (total) {
+    counts.forEach((n, lv) => sourceCounts.set(lv, n));
+  }
+  const planMeta = document.getElementById("bondPlanMeta");
+  if (!sourceCounts.size) {
+    if (planMeta) planMeta.textContent = "";
+    out.innerHTML = `<div class="empty">No hive data yet. Connect your Dashboard Key and run mist-v4 so your hive syncs, or switch “Load Hive From” to Manual plan.</div>`;
+    return;
+  }
+  const levels = [...sourceCounts.keys()].sort((a, b) => a - b);
+  const rows = [];
+  let totalTreats = 0, alreadyDone = 0, beeCount = 0;
+  for (const lv of levels) {
+    const bees = sourceCounts.get(lv);
+    beeCount += bees;
+    if (lv >= target) { alreadyDone += bees; continue; }
+    let need = 0;
+    for (let l = lv; l < target; l++) need += (BOND_REQ[l] || 0);
+    const treatsForLevel = Math.ceil(need / bpt);
+    totalTreats += treatsForLevel * bees;
+  }
+  for (let lv = 1; lv < target; lv++) {
+    const bees = sourceCounts.get(lv) || 0;
+    if (!bees) continue;
+    const perBee = Math.ceil((BOND_REQ[lv] || 0) / bpt);
+    rows.push({ from: lv, to: lv + 1, bees, treats: perBee * bees, perBee });
+  }
+  const have = Math.max(0, Math.floor(Number(document.getElementById("bondTreatsHave")?.value) || 0));
+  const toBuy = Math.max(0, totalTreats - have);
+  const honeyCost = toBuy * 10000;
+  if (planMeta) planMeta.textContent = `${beeCount} bees · target level ${target} · treat value ${bpt.toFixed(1)}${alreadyDone ? ` · ${alreadyDone} bees already at target` : ""}`;
+  const kpis = `<div class="bond-kpis">
+    <div class="bond-kpi"><div class="lbl">Total Needed</div><div class="val">${fmtTreats(totalTreats)}</div><div class="sub">Treats required</div></div>
+    <div class="bond-kpi"><div class="lbl">You Have</div><div class="val">${fmtTreats(have)}</div><div class="sub">In inventory</div></div>
+    <div class="bond-kpi red"><div class="lbl">To Buy</div><div class="val">${fmtTreats(toBuy)}</div><div class="sub">${Math.round(toBuy).toLocaleString("en-US")} treats</div></div>
+    <div class="bond-kpi gold"><div class="lbl">Honey Cost</div><div class="val">${fmtTreats(honeyCost)}</div><div class="sub">For missing treats</div></div>
+  </div>`;
+  if (!rows.length) {
+    out.innerHTML = kpis + `<div class="ok-banner">All ${beeCount} synced bees are already at level ${target} or higher.</div>`;
+    return;
+  }
+  const table = `<table class="bond-table"><thead><tr><th>Action</th><th style="text-align:right">Bees</th><th style="text-align:right">Treats Needed</th><th style="text-align:right">Treats Per Bee</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td class="lvl">Level ${r.from} → ${r.from + 1}</td><td class="num">${r.bees}</td><td class="num">${fmtTreats(r.treats)}</td><td class="muted">${Math.round(r.perBee).toLocaleString("en-US")}</td></tr>`).join("") +
+    `</tbody></table>`;
+  out.innerHTML = kpis + table;
+}
+function initRecipes() {
+  const sel = document.getElementById("recSelect");
+  Object.keys(RECIPES).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; sel.appendChild(o); });
+  buildRecipeInputs();
+}
+function buildRecipeInputs() {
+  const name = document.getElementById("recSelect").value, rec = RECIPES[name];
+  document.getElementById("recSelectedPreview").innerHTML = `<div class="icon-box" style="width:40px;height:40px"><img id="recTargetImg" alt="" style="width:32px;height:32px;object-fit:contain"></div><strong>${name}</strong>`;
+  attachImg(document.getElementById("recTargetImg"), { name, kind: "item" });
+  const wrap = document.getElementById("recOwnedWrap"); wrap.innerHTML = "";
+  Object.keys(rec).forEach(ing => {
+    const d = document.createElement("div");
+    d.innerHTML = `<label>Owned: ${ing}</label><input type="number" min="0" value="${ownedState[ing]||0}" data-ing="${ing}" oninput="ownedState[this.dataset.ing]=Math.max(0,Number(this.value)||0);calcRecipe()">`;
+    wrap.appendChild(d);
+  });
+  calcRecipe();
+}
+function calcRecipe() {
+  const name = document.getElementById("recSelect").value, qty = Math.max(1, parseInt(document.getElementById("recQty").value)||1), rec = RECIPES[name];
+  const missing = [];
+  Object.entries(rec).forEach(([ing, each]) => { const need = each*qty, have = ownedState[ing]||0; if (have < need) missing.push([ing, need-have, need]); });
+  const out = document.getElementById("recOut");
+  if (!missing.length) { out.innerHTML = `<div class="ok-banner">Ready to craft ${qty}× ${name}!</div>`; return; }
+  out.innerHTML = `<div class="kpi-lbl" style="margin-bottom:8px">Still need for ${qty}× ${name}</div>`;
+  missing.forEach(([ing, m, need]) => {
+    const row = document.createElement("div"); row.className = "missing-item";
+    const left = document.createElement("div"); left.className = "missing-left";
+    const img = document.createElement("img"); attachImg(img, { name: ing, kind: "item" });
+    const lbl = document.createElement("span"); lbl.textContent = ing;
+    left.append(img, lbl);
+    const right = document.createElement("span"); right.className = "need"; right.textContent = fmt(m);
+    row.append(left, right); out.appendChild(row);
+  });
+}
+function ticketPrice(n) { return n <= 500 ? 100000 + 1000 * Math.pow(n, 1.2) : 100000 + 1000 * Math.pow(n, 1.7); }
+function calcTickets() {
+  const curCost = Math.max(100000, Number(document.getElementById("tkCost").value)||100000);
+  const amt = Math.max(1, Math.min(15000, parseInt(document.getElementById("tkAmt").value)||1));
+  const thresh = 100000 + 1000 * Math.pow(500, 1.2);
+  const purchased = curCost <= thresh ? Math.round(Math.pow((curCost-100000)/1000, 1/1.2)) : Math.round(Math.pow((curCost-100000)/1000, 1/1.7));
+  let total = 0; for (let i = purchased+1; i <= purchased+amt; i++) total += ticketPrice(i);
+  document.getElementById("tkOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Cost (${amt.toLocaleString()})</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(total)}</div></div><div><div class="kpi-lbl">Est. Already Bought</div><div class="mono" style="font-size:18px;font-weight:800">${purchased.toLocaleString()}</div></div><div><div class="kpi-lbl">Last Ticket Price</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(ticketPrice(purchased+amt))}</div></div><div><div class="kpi-lbl">Avg / Ticket</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(total/amt)}</div></div></div>`;
+}
+async function fetchLiveState() {
+  const key = getApiKey();
+  if (!key || location.protocol === "file:") { renderState(null); return; }
+  try {
+    const res = await fetch(`/api/state?key=${encodeURIComponent(key)}`);
+    if (!res.ok) return;
+    renderState(await res.json());
+  } catch {}
+}
+async function generateDashboardKey() {
+  const status = document.getElementById("keyStatus");
+  try {
+    const res = await fetch("/api/key/generate", { method: "POST" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.apiKey) {
+        localStorage.setItem(KEY_STORAGE, data.apiKey);
+        document.getElementById("apiKeyInput").value = data.apiKey;
+        document.getElementById("apiKeyInput").type = "text";
+        status.textContent = "Dashboard Key generated — paste it into mist-v4 → Webhook → Dashboard Key.";
+        fetchLiveState();
+        return;
+      }
+    }
+  } catch {}
+  const chars = "abcdef0123456789"; let k = "vytx_";
+  for (let i = 0; i < 6; i++) k += chars[Math.floor(Math.random()*chars.length)];
+  localStorage.setItem(KEY_STORAGE, k);
+  document.getElementById("apiKeyInput").value = k;
+  document.getElementById("apiKeyInput").type = "text";
+  status.textContent = "Dashboard Key generated locally — host the dashboard to enable live sync.";
+}
+function toggleKeyVis() { const i = document.getElementById("apiKeyInput"); i.type = i.type === "password" ? "text" : "password"; }
+function copyKey() {
+  const i = document.getElementById("apiKeyInput");
+  if (!i.value) return;
+  i.type = "text"; i.select(); i.setSelectionRange(0, i.value.length);
+  document.execCommand && document.execCommand("copy");
+  document.getElementById("keyStatus").textContent = "Copied Dashboard Key!";
+}
+
+initThemeSwatches();
+document.getElementById("apiKeyInput").value = getApiKey();
+initRecipes(); calcBond(); calcTickets(); drawCharts();
+
+/* ===== mist-v4 theme popup, overview, boot ===== */
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const STAR_LIT_D="M37.38 1.47 L40.68 21.66 L61.13 21.40 L45.29 34.34 L52.38 46.27 L11.62 17.73 L8.25 12.07 L27.38 19.31 Z";const STAR_SHADE_D="M52.38 46.27 L55.75 51.93 L36.62 44.69 L26.62 62.53 L23.32 42.34 L2.87 42.60 L18.71 29.66 L11.62 17.73 Z";
+let starUid=0;
+function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/></svg>`}
+function ribbons(w,h,n){let s=`<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="0"/><stop offset=".55" style="stop-color:var(--s1)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".05"/></linearGradient></defs><g class="rib" fill="none" stroke="url(#rbg)" stroke-width=".8">`;
+for(let k=0;k<n;k++){const o=k*2.6;s+=`<path opacity="${(.9-k/n*.6).toFixed(2)}" d="M-10 ${h*.72+o} C ${w*.25} ${h*.9+o*1.4} ${w*.5} ${h*.55+o} ${w+10} ${h*.18+o*.5}"/>`}return s+"</g>"}
+const POP_THEMES=[["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
+const BG_MODES=[["hex","Hex wave"],["hex_pulse","Hex pulse"],["aurora","Aurora"],["grid","Grid"],["stars","Stars"],["none","None"]];
+function drawThemePop(){const cur=activeTheme.name;
+ document.getElementById("tgrid").innerHTML=POP_THEMES.map(([n,g,tb,ti])=>{const th=VYTRIX_THEMES.find(x=>x.name===n);const sv=`--s1:${th.s1||th.tx};--s2:${th.s2||th.mu};--s3:${th.s3||th.mu}`;
+  return `<button class="tc ${n===cur?"sel":""}" data-n="${n}"><div class="tp" style="background:linear-gradient(120deg,${g});${sv}"><svg class="swoosh" viewBox="0 0 200 120" preserveAspectRatio="none">${ribbons(200,120,9)}</svg><div class="ps">${star3d(96)}</div></div><div class="tl"><span>${n}</span>${n===cur?"<span>&#10003;</span>":""}</div></button>`}).join("");
+ document.querySelectorAll("#tgrid .tc").forEach(b=>b.onclick=()=>{lsSet("vytrix_theme",b.dataset.n);applyThemeObj(VYTRIX_THEMES.find(x=>x.name===b.dataset.n));drawThemePop();refreshStars()});
+ document.getElementById("bgChips").innerHTML=BG_MODES.map(([k,l])=>`<button class="${bgMode===k?"on":""}" data-k="${k}">${l}</button>`).join("");
+ document.querySelectorAll("#bgChips button").forEach(b=>b.onclick=()=>{lsSet("vytrix_bg",b.dataset.k);setBgMode(b.dataset.k);drawThemePop()})}
+function openTheme(){drawThemePop();document.getElementById("tov").classList.add("show")}
+function closeTheme(){document.getElementById("tov").classList.remove("show")}
+document.getElementById("tov").addEventListener("click",e=>{if(e.target.id==="tov")closeTheme()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTheme()});
+function refreshStars(){if(typeof currentState!=="undefined"&&currentState)drawArea("ovChart",currentState?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66");document.getElementById("ovStar").innerHTML=ribbons(190,160,12)+`<foreignObject x="46" y="6" width="140" height="140"><div xmlns="http://www.w3.org/1999/xhtml"><div class="hero-logo" style="width:134px;height:134px">${star3d(134)}</div></div></foreignObject>`}
+/* overview */
+const fpsBuf=[],ovPrev={};
+function sparkSvg(el,d,w,h){if(d.length<2){el.innerHTML="";return}const mn=Math.min(...d),mx=Math.max(...d),r=mx-mn||1,p=d.map((v,i)=>[(i/(d.length-1)*w).toFixed(1),(h-4-(v-mn)/r*(h-8)).toFixed(1)]),l="M"+p.map(a=>a.join(" ")).join("L"),last=p[p.length-1];
+ el.innerHTML=`<defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tx);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--tx);stop-opacity:0"/></linearGradient></defs><path d="${l}L${w} ${h}L0 ${h}Z" fill="url(#spg)"/><path d="${l}" fill="none" stroke="var(--tx)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3" fill="var(--tx)"/>`}
+function countTo(el,val,render){const from=ovPrev[el.id]??val,t0=performance.now();ovPrev[el.id]=val;if(from===val){el.innerHTML=render(val);return}
+ (function f(now){const k=Math.min(1,(now-t0)/700),e=1-Math.pow(1-k,3);el.innerHTML=render(from+(val-from)*e);if(k<1)requestAnimationFrame(f)})(t0)}
+function renderOverview(s,hasData){const $=id=>document.getElementById(id),on=!!s?.online,run=on&&s?.running!==false;
+ const m=$("ovMain");m.classList.toggle("on",run);m.classList.toggle("off",!run);
+ $("ovSt").textContent=!hasData?"Offline":run?"Farming":on?"Stopped":"Offline";$("ovPill").innerHTML=!hasData?"&#9654; Waiting":run?"&#9654; Running":"&#9632; Stopped";
+ const dash="—",fp=x=>(x==null||isNaN(x))?dash:Math.round(x);
+ if(hasData){countTo($("ovHph"),Number(s.honeyPerHour)||0,v=>splitUnit(v)+"<small>/h</small>")}else $("ovHph").innerHTML=dash;
+ $("ovTot").innerHTML=hasData?splitUnit(s.currentHoney):dash;$("ovUp").textContent=hasData?fmtTime(s.uptime):dash;
+ if($("ovSess")) $("ovSess").innerHTML=hasData?splitUnit(s.sessionHoney):dash;$("ovCur").innerHTML=hasData?splitUnit(s.currentHoney):dash;$("ovHps").innerHTML=hasData?splitUnit(s.honeyPerSec):dash;$("ovTok").textContent=hasData&&s.tokens!=null?Number(s.tokens).toLocaleString():dash;
+ if(typeof s?.fps==="number"){fpsBuf.push(s.fps);if(fpsBuf.length>60)fpsBuf.shift()}
+ const hist=Array.isArray(s?.fpsHistory)&&s.fpsHistory.length>1?s.fpsHistory:fpsBuf;
+ sparkSvg($("ovSpark"),hist,300,46);
+ const avg=s?.fpsAvg??(hist.length?hist.reduce((a,b)=>a+b,0)/hist.length:null),mn=s?.fpsMin??(hist.length?Math.min(...hist):null),mx=s?.fpsMax??(hist.length?Math.max(...hist):null);
+ $("fpC").textContent=hasData?fp(s.fps):"—";$("fpA").textContent=hasData?fp(avg):"—";$("fpM").textContent=hasData?fp(mn):"—";$("fpX").textContent=hasData?fp(mx):"—";
+ $("pgC").textContent=hasData&&s.ping!=null?Math.round(s.ping):"—";$("pgA").textContent=hasData&&s.pingAvg!=null?Math.round(s.pingAvg):"—";
+ const pct=hasData&&s.capacity>0?Math.min(100,Math.round(s.pollen/s.capacity*100)):0;$("ovRing").style.setProperty("--p",pct);$("ovRingT").textContent=pct+"%";$("ovBag").textContent=hasData&&s.capacity>0?`${fmt(s.pollen)} / ${fmt(s.capacity)}`:"—";
+ $("ovTask").textContent=hasData?(s.task||"Idle"):"—";$("ovField").textContent=hasData?(s.field||"—"):"—";
+ drawArea("ovChart",s?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66")}
+/* init */
+(function(){const th=lsGet("vytrix_theme");applyThemeObj(VYTRIX_THEMES.find(x=>x.name===(th||"Dark"))||VYTRIX_THEMES.find(x=>x.name==="Dark"));const bg=lsGet("vytrix_bg");if(bg)setBgMode(bg);
+ refreshStars();document.getElementById("bootStar").innerHTML=star3d(56);(()=>{const el=document.getElementById("logoStar");if(el){const s=document.createElement("span");s.id="logoStar";s.className="logo-img";s.innerHTML=star3d(30);el.replaceWith(s)}})();const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"));setTimeout(()=>document.getElementById("bootTxt").textContent="Ready",1400);setTimeout(()=>b.classList.add("out"),1900);setTimeout(()=>b.remove(),2700)})();
+
+
+/* demo mode: open mist-v4-dashboard.html#demo to preview without the script running */
+if(location.hash==="#demo"){fetchLiveState=async function(){};
+ const hp=[],bp=[],fh=[];let tot=2.32e9,up=164,tk=1520;
+ const tick=()=>{up+=2;const hph=(50.84+Math.sin(up/9)*2.2)*1e9;tot+=hph/3600*2;tk+=Math.round(Math.random()*4);hp.push(hph/3600);if(hp.length>60)hp.shift();bp.push(40+Math.sin(up/20)*30);if(bp.length>60)bp.shift();fh.push(Math.round(100+Math.sin(up/3)*25+Math.random()*10));if(fh.length>40)fh.shift();
+  const f=fh[fh.length-1];renderState({online:true,running:true,updatedAt:Date.now(),username:"Demo",userId:1,currentHoney:tot,sessionHoney:tot,honeyPerHour:hph,honeyPerSec:hph/3600,pollen:bp[bp.length-1]/100*6e6,capacity:6e6,uptime:up,field:"Pepper Patch",task:["Farming","Popping star bubbles","Walking under cloud","Collecting ability tokens"][(up/8|0)%4],fps:f,fpsAvg:Math.round(fh.reduce((a,b)=>a+b,0)/fh.length),fpsMin:Math.min(...fh),fpsMax:Math.max(...fh),fpsHistory:fh.slice(),ping:Math.round(40+Math.random()*8),pingAvg:46,tokens:tk,history:{honeyPerSec:hp.slice(),backpack:bp.slice()}})};
+ tick();setInterval(tick,2000)}
+
+fetchLiveState();
+setInterval(fetchLiveState, 5000);
+(function connectLiveStream(){
+  const key = getApiKey();
+  if (!key || location.protocol === "file:" || !window.EventSource) return;
+  const es = new EventSource(`/api/stream?key=${encodeURIComponent(key)}`);
+  let pending = null;
+  es.addEventListener("state", (e) => {
+    try { renderState(JSON.parse(e.data)); } catch { fetchLiveState(); }
+  });
+  es.addEventListener("update", () => {
+    clearTimeout(pending);
+    pending = setTimeout(fetchLiveState, 60);
+  });
+})();
+</script>
+</body>
+</html>
