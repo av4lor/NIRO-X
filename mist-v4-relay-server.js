@@ -17,7 +17,7 @@ const DASHBOARD_URL = process.env.VYTRIX_DASHBOARD_URL || "https://vytrix-dashbo
 const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
-const ONLINE_WINDOW_MS = 8000;
+const ONLINE_WINDOW_MS = 15000;
 
 function httpGetText(url, redirectsLeft = 3) {
   return new Promise((resolve, reject) => {
@@ -41,9 +41,6 @@ function countNatroIcons() {
   try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
 }
 
-// Downloads Natro Macro's embedded PNG icons and caches them in ./assets/natro.
-// The icons are what fill the item / planter / buff / nectar boxes in the graph image and the dashboard.
-// Render's free disk is wiped on every restart, so this runs at boot and the graph waits for it.
 let natroPromise = null;
 let natroLastTry = 0;
 const NATRO_MIN_ICONS = 300;
@@ -58,7 +55,6 @@ async function listNatroBitmapFiles() {
   } catch (e) {
     console.log("GitHub file list failed (" + String(e.message || e) + "), trying jsDelivr");
   }
-  // GitHub's anonymous API allows only 60 requests an hour; jsDelivr has no such limit.
   const flat = JSON.parse(await httpGetText(`https://data.jsdelivr.com/v1/package/gh/${NATRO_REPO}@main/flat`));
   const files = (flat.files || []).map((f) => String(f.name || "").replace(/^\//, "")).filter((p) => /^nm_image_assets\/[^/]+\/bitmaps\.ahk$/.test(p));
   if (!files.length) throw new Error("No bitmap files found in " + NATRO_REPO);
@@ -101,7 +97,7 @@ function syncNatroAssets() {
           }
         } catch (e) { failed++; console.log("Natro file skipped (" + f + "): " + String(e.message || e)); }
       }
-      natroIndex = null; // let the dashboard asset lookup see the new files at once
+      natroIndex = null;
       natroState = { status: "ready", icons: countNatroIcons(), error: failed ? failed + " bitmap files failed" : null };
       console.log(`Natro icons ready: ${natroState.icons}`);
     } catch (e) {
@@ -114,7 +110,6 @@ function syncNatroAssets() {
   return natroPromise;
 }
 
-// Starts a sync only when icons are missing, and not more than once every 5 minutes after a failure.
 function ensureNatroAssets() {
   if (natroPromise) return natroPromise;
   if (countNatroIcons() >= NATRO_MIN_ICONS) return null;
@@ -122,7 +117,6 @@ function ensureNatroAssets() {
   return syncNatroAssets();
 }
 
-// Lets a graph wait (up to maxMs) for a running download so its icons are not empty boxes.
 async function waitForNatro(maxMs) {
   const p = ensureNatroAssets() || natroPromise;
   if (!p) return;
@@ -148,6 +142,7 @@ function blankState() {
     balloonPollen: 0,
     balloonBlessing: 0,
     ticketCost: 0,
+    ticketsPurchased: 0,
     amulets: [],
     hive: [],
     blender: null,
@@ -156,7 +151,7 @@ function blankState() {
     nectars: {},
     itemsDelta: {},
     inventory: {},
-    bondBuffs: { moonAmulet: 0, giftedPuppy: false },
+    bondBuffs: { moonAmulet: 0, giftedPuppy: false, reindeerAntlers: 0 },
     history: { honeyPerSec: [], backpack: [] },
     theme: { am: "#ffbe46", am2: "#9b5cff", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
     logs: [],
@@ -184,14 +179,32 @@ function scheduleSave() {
 
 const thumbCache = new Map();
 
-const STAR_LIT = "M37.38 1.47 L40.68 21.66 L61.13 21.40 L45.29 34.34 L52.38 46.27 L11.62 17.73 L8.25 12.07 L27.38 19.31 Z";
-const STAR_SHADE = "M52.38 46.27 L55.75 51.93 L36.62 44.69 L26.62 62.53 L23.32 42.34 L2.87 42.60 L18.71 29.66 L11.62 17.73 Z";
-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><path d="${STAR_LIT}" fill="#f2f2f3"/><path d="${STAR_SHADE}" fill="#8e8e96"/></svg>`;
+// Upright (non-rotated) 5-point 3D star matching the Session tab SVG
+const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -78 148 148" width="256" height="256"><path transform="translate(5 7)" d="${STAR_D}" fill="#8e8e96"/><path d="${STAR_D}" fill="#f2f2f3"/></svg>`;
+
+// High-resolution transparent Tabby Bee face SVG (preserves forehead stripes & features on Event Bee green background)
+const TABBY_FACE_SVG =
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
+  `<rect x="33" y="-6" width="11" height="31" rx="5.5" fill="#9ca3af"/>` +
+  `<rect x="58" y="-6" width="12" height="36" rx="6" fill="#9ca3af"/>` +
+  `<rect x="84" y="-6" width="11" height="31" rx="5.5" fill="#9ca3af"/>` +
+  `<path d="M24 44 C35 37 49 41 53 49 C50 58 37 60 25 57 C21 54 21 47 24 44 Z" fill="#ffffff"/>` +
+  `<path d="M104 44 C93 37 79 41 75 49 C78 58 91 60 103 57 C107 54 107 47 104 44 Z" fill="#ffffff"/>` +
+  `<path d="M-2 60 L44 68" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M-2 77 L44 74" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M130 60 L84 68" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M130 77 L84 74" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M55 68 Q64 73 73 68 Q68 74 64 78 Q60 74 55 68 Z" fill="#ffffff"/>` +
+  `<path d="M64 77 L64 85" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>` +
+  `<path d="M47 84 C50 93 60 93 64 85 C68 93 78 93 81 84" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `</svg>`;
+const TABBY_FACE_BUF = Buffer.from(TABBY_FACE_SVG, "utf8");
 
 let natroIndex = null;
 let natroIndexAt = 0;
 
-// ---- Sprite sheets: a few PNG sheets replace hundreds of icon files ----
+// ---- Sprite sheets ----
 const SPRITE_DIR = path.join(__dirname, "assets", "sprites");
 const HIVE_FACE_DIR = path.join(__dirname, "assets", "hivefaces");
 const spriteManifests = {};
@@ -291,8 +304,6 @@ function natroLookup(name, kind) {
         if (!f.endsWith(".png")) continue;
         const base = f.slice(0, -4);
         const low = base.toLowerCase();
-        // Skip Natro's tiny text bitmaps (e.g. pBMGuiding 12x2, pBMMondo 38x17)
-        // that collide with the real square icon names when lowercased.
         if (low.startsWith("pbm")) {
           const sz = pngSize(path.join(NATRO_DIR, f));
           if (sz && (Math.min(sz.w, sz.h) < 44 || Math.max(sz.w, sz.h) / Math.max(1, Math.min(sz.w, sz.h)) > 1.35)) continue;
@@ -313,11 +324,7 @@ function natroLookup(name, kind) {
     }
     return null;
   };
-  // Natro ships OCR text labels with the same names as some items (e.g. "StarJelly");
-  // the real item artwork is stored as "StarJellyB" or "MMStarJelly1".
   if (kind === "item") {
-    // Only real artwork: Natro stores genuine item icons as "<Item>B" or "MM<Item>1".
-    // Plain "<Item>" bitmaps are OCR text labels and must never be shown as icons.
     const base = low.replace(/(token|icon)$/, "");
     return get(base + "b", "mm" + base + "1", "mm" + base + "2");
   }
@@ -334,13 +341,7 @@ function natroLookup(name, kind) {
     }
     return get("pbm" + base, base + "vial", "pbm" + base + "vial", base);
   }
-  if (kind === "field") {
-    // Natro has no field artwork (only OCR text labels), so let the browser use
-    // the wiki/fallback path instead of returning a text-label image.
-    return null;
-  }
-  if (kind === "bee") return null;
-  if (FIELD_SLUGS.includes(low)) return null;
+  if (kind === "field" || kind === "bee" || FIELD_SLUGS.includes(low)) return null;
   const found = natroIndex.get(low) || natroIndex.get("pbm" + low);
   if (found) return found;
   for (const suffix of ["nectar", "planter", "field", "patch", "forest", "bee"]) {
@@ -382,16 +383,16 @@ function newKey() {
 }
 
 function isValidKeyFormat(k) {
-  return typeof k === "string" && /^vytx_[a-f0-9]{6}$/.test(k.trim());
+  return typeof k === "string" && /^vytx_[a-f0-9]{6}$/i.test(k.trim());
 }
 
 function getKeyFromReq(req, fullUrl, body) {
-  return (
+  return String(
     req.headers["x-api-key"] ||
     (fullUrl && fullUrl.searchParams.get("key")) ||
     (body && body.key) ||
     ""
-  ).trim();
+  ).trim().toLowerCase();
 }
 
 function fetchJson(targetUrl) {
@@ -422,9 +423,8 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   return imgUrl;
 }
 
-// ---- Bee face decals for the Hive Layout page ----
-// Each bee's flat white face comes from its wiki page gallery ("<Bee>'s face.").
-const beeFaceCache = new Map(); // lower name -> { buf, type, exp }
+// ---- Bee face decals ----
+const beeFaceCache = new Map();
 const beeFacePending = new Map();
 function fetchRaw(targetUrl, maxBytes = 400000, hops = 0) {
   return new Promise((resolve, reject) => {
@@ -465,13 +465,17 @@ async function resolveBeeFace(rawName) {
   const name = String(rawName || "").trim();
   if (!/^[A-Za-z0-9 .'-]{2,40}$/.test(name)) return null;
   const lname = name.toLowerCase();
+  // Always serve the updated high-res Tabby Bee SVG (bypassing old hivefaces / sprite sheet face)
+  if (lname.replace(/[^a-z]/g, "").replace(/bee$/, "") === "tabby") {
+    beeFaceCache.set(lname, { buf: TABBY_FACE_BUF, type: "image/svg+xml", exp: Date.now() + 30 * 24 * 3600 * 1000 });
+    return TABBY_FACE_BUF;
+  }
   const now = Date.now();
   const hit = beeFaceCache.get(lname);
   if (hit && hit.exp > now) return hit.buf || null;
   if (beeFacePending.has(lname)) return beeFacePending.get(lname);
   const p = (async () => {
     try {
-      // 1) Baked white face PNG from assets/hivefaces, then the hive sprite sheet.
       const fullName = /bee$/i.test(name) ? name : name + " Bee";
       const slug = fullName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const localFile = path.join(HIVE_FACE_DIR, slug + ".png");
@@ -485,7 +489,6 @@ async function resolveBeeFace(rawName) {
         beeFaceCache.set(lname, { buf: spr, type: "image/png", exp: now + 30 * 24 * 3600 * 1000 });
         return spr;
       }
-      // 2) Wiki face decal fallback for unknown bees.
       const title = /bee$/i.test(name) ? name : name + " Bee";
       const page = title.replace(/\s+/g, "_");
       const apiUrl = `https://bee-swarm-simulator.fandom.com/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json&origin=*&redirects=1`;
@@ -505,10 +508,8 @@ async function resolveBeeFace(rawName) {
   return p;
 }
 
-// ---- Live push (Server-Sent Events) ----
-// The script posts to /api/sync; each sync is pushed to any open dashboard tab
-// for that key immediately, so the page refreshes without waiting for a poll.
-const streamClients = new Map(); // key -> Set of open SSE responses
+// ---- Live push (SSE) ----
+const streamClients = new Map();
 
 function notifyStream(key, state) {
   const set = streamClients.get(key);
@@ -548,12 +549,16 @@ function openStream(req, res, key) {
 
 const remotes = new Map();
 const remoteFails = new Map();
-const REMOTE_ONLINE_MS = 10000;
-const COMMAND_TTL_MS = 30000;
+const REMOTE_ONLINE_MS = 25000;
+const COMMAND_TTL_MS = 35000;
 
 function remoteFor(key) {
   if (!remotes.has(key)) remotes.set(key, { controls: null, rev: 0, lastPoll: 0, queue: [], results: [] });
   return remotes.get(key);
+}
+
+function keyAllowed(key) {
+  return !!key && (!!userStates[key] || isValidKeyFormat(key));
 }
 
 function clientIp(req) {
@@ -563,7 +568,7 @@ function clientIp(req) {
 
 function remoteBlocked(req) {
   const f = remoteFails.get(clientIp(req));
-  return !!f && Date.now() - f.since < 60000 && f.count >= 30;
+  return !!f && Date.now() - f.since < 60000 && f.count >= 40;
 }
 
 function remoteFail(req) {
@@ -593,7 +598,6 @@ const server = http.createServer(async (req, res) => {
 
   const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = fullUrl.pathname.length > 1 ? fullUrl.pathname.replace(/\/+$/, "") : fullUrl.pathname;
-  const isApi = pathname.startsWith("/api/") || pathname === "/sync" || pathname === "/health";
 
   if (["/", "/index.html", "/VYTRIX_Dashboard.html", "/dashboard", "/home"].includes(pathname)) {
     if (!fs.existsSync(DASHBOARD_FILE)) return sendJson(res, 404, { error: "Dashboard HTML not found" });
@@ -653,12 +657,8 @@ const server = http.createServer(async (req, res) => {
     const kind = (fullUrl.searchParams.get("kind") || "").toLowerCase();
     const real = natroLookup(name, kind);
     let file = real ? path.join(NATRO_DIR, real + ".png") : null;
+    if (!file || !fs.existsSync(file)) file = resolveLocalAssetFallback(name);
     if (!file || !fs.existsSync(file)) {
-      file = resolveLocalAssetFallback(name);
-    }
-    if (!file || !fs.existsSync(file)) {
-      // Individual file missing (for example only the sprite sheets were
-      // uploaded): cut the icon out of the Natro sprite sheet.
       const cellBuf = await spriteLookupNatro(name, kind);
       if (cellBuf) {
         res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
@@ -675,15 +675,11 @@ const server = http.createServer(async (req, res) => {
     const state = key ? userStates[key] : null;
     let png = null;
     if (!state) {
-      try {
-        png = report && report.blank ? await report.blank("Waiting for the first sync from your mist-v4 script") : null;
-      } catch { png = null; }
-      if (!png) {
-        try { png = statCard.render(blankState()); } catch { png = null; }
-      }
+      try { png = report && report.blank ? await report.blank("Waiting for the first sync from your mist-v4 script") : null; } catch { png = null; }
+      if (!png) { try { png = statCard.render(blankState()); } catch { png = null; } }
       if (!png) return sendJson(res, 404, { error: "Unknown key" });
     } else {
-      const tzParam = new URL(req.url, "http://localhost").searchParams.get("tz");
+      const tzParam = fullUrl.searchParams.get("tz");
       if (tzParam !== null && Math.abs(Number(tzParam)) <= 840) state.tzOffset = Number(tzParam);
       await waitForNatro(25000);
       if (report && report.graphs) {
@@ -730,11 +726,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const imgUrl = await resolveRobloxThumb(id, type);
       if (!imgUrl) return sendJson(res, 404, { error: "Thumbnail not found" });
-      res.writeHead(302, {
-        Location: imgUrl,
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "public, max-age=86400",
-      });
+      res.writeHead(302, { Location: imgUrl, "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" });
       return res.end();
     } catch {
       return sendJson(res, 502, { error: "Failed to fetch Roblox thumbnail" });
@@ -748,13 +740,12 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { apiKey: key });
   }
 
-  
   if (pathname === "/api/auth/bind" && req.method === "POST") {
     const payload = await readBody(req);
     const discordId = String(payload.discordId || "").trim();
     if (!discordId) return sendJson(res, 400, { error: "Missing discordId" });
     userStates.__authBindings = userStates.__authBindings || {};
-    let key = userStates.__authBindings[discordId] || (isValidKeyFormat(payload.key) ? payload.key.trim() : newKey());
+    let key = userStates.__authBindings[discordId] || (isValidKeyFormat(payload.key) ? payload.key.trim().toLowerCase() : newKey());
     if (!userStates[key]) userStates[key] = blankState();
     userStates[key].discordId = discordId;
     if (payload.username) userStates[key].discordUsername = String(payload.username).trim();
@@ -771,9 +762,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/api/state" && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
-    if (!key || !userStates[key]) {
-      return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
-    }
+    if (!key || !userStates[key]) return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
     const st = userStates[key];
     const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
     return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
@@ -785,7 +774,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/remote/poll" && req.method === "POST") {
       const data = await readBody(req);
       const key = getKeyFromReq(req, fullUrl, data);
-      if (!isValidKeyFormat(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
+      if (!keyAllowed(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
       const remote = remoteFor(key);
       remote.lastPoll = Date.now();
       if (Array.isArray(data.controls)) { remote.controls = data.controls.slice(0, 1500); remote.rev += 1; }
@@ -799,23 +788,24 @@ const server = http.createServer(async (req, res) => {
 
     const body = req.method === "POST" ? await readBody(req) : null;
     const key = getKeyFromReq(req, fullUrl, body);
-    if (!isValidKeyFormat(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
+    if (!keyAllowed(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
     const remote = remotes.get(key);
+    const st = userStates[key];
+    const syncOnline = !!(st && st.updatedAt && (Date.now() - st.updatedAt <= ONLINE_WINDOW_MS));
     if (!remote) {
-      if (!userStates[key]) remoteFail(req);
-      if (req.method === "GET") return sendJson(res, 200, { online: false, rev: 0, controls: null, results: [], pending: [] });
-      return sendJson(res, 409, { error: "Script is not connected" });
+      if (req.method === "GET") return sendJson(res, 200, { online: false, syncOnline, rev: 0, controls: null, results: [], pending: [] });
+      return sendJson(res, 409, { error: syncOnline ? "Script is synced, waiting for remote poll" : "Script is not connected" });
     }
     const online = Date.now() - remote.lastPoll < REMOTE_ONLINE_MS;
 
     if (pathname === "/api/remote" && req.method === "GET") {
       const pending = liveQueue(remote).map((c) => c.id);
       const since = Number(fullUrl.searchParams.get("rev") || -1);
-      return sendJson(res, 200, { online, rev: remote.rev, controls: since === remote.rev ? undefined : remote.controls, results: remote.results, pending });
+      return sendJson(res, 200, { online, syncOnline, rev: remote.rev, controls: since === remote.rev ? undefined : remote.controls, results: remote.results, pending });
     }
 
     if (pathname === "/api/remote/command" && req.method === "POST") {
-      if (!online) return sendJson(res, 409, { error: "Script is not connected" });
+      if (!online) return sendJson(res, 409, { error: syncOnline ? "Script is synced, waiting for remote poll" : "Script is not connected" });
       const target = typeof body.target === "string" ? body.target.slice(0, 300) : "";
       const control = target && (remote.controls || []).find((c) => c.id === target);
       if (!control) return sendJson(res, 400, { error: "Unknown control" });
@@ -832,18 +822,12 @@ const server = http.createServer(async (req, res) => {
   if ((pathname === "/api/sync" || pathname === "/sync") && req.method === "POST") {
     const data = await readBody(req);
     const key = getKeyFromReq(req, fullUrl, data);
-    if (!key || (!userStates[key] && !isValidKeyFormat(key))) {
-      return sendJson(res, 401, { error: "Invalid dashboard key" });
-    }
+    if (!keyAllowed(key)) return sendJson(res, 401, { error: "Invalid dashboard key" });
     if (!userStates[key]) userStates[key] = blankState();
     const prev = userStates[key];
     const mergedHistory = {
-      honeyPerSec: Array.isArray(data.history?.honeyPerSec)
-        ? data.history.honeyPerSec.slice(-720)
-        : prev.history.honeyPerSec,
-      backpack: Array.isArray(data.history?.backpack)
-        ? data.history.backpack.slice(-720)
-        : prev.history.backpack,
+      honeyPerSec: Array.isArray(data.history?.honeyPerSec) ? data.history.honeyPerSec.slice(-720) : prev.history.honeyPerSec,
+      backpack: Array.isArray(data.history?.backpack) ? data.history.backpack.slice(-720) : prev.history.backpack,
     };
     if (data.history && data.history.buffs && typeof data.history.buffs === "object") {
       mergedHistory.buffs = {};
@@ -892,6 +876,7 @@ const server = http.createServer(async (req, res) => {
     userStates[key] = {
       ...prev,
       ...cleanData,
+      blender: cleanData.blender !== undefined ? cleanData.blender : null,
       history: mergedHistory,
       bondBuffs: data.bondBuffs ? { ...prev.bondBuffs, ...data.bondBuffs } : prev.bondBuffs,
       inventory: data.inventory ? { ...prev.inventory, ...data.inventory } : prev.inventory,
