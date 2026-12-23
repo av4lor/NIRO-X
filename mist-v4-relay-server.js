@@ -37,6 +37,24 @@ function httpGetText(url, redirectsLeft = 3) {
   });
 }
 
+function unpackAssetPack() {
+  const packFile = path.join(__dirname, "assets", "asset-pack.json");
+  if (!fs.existsSync(packFile)) return 0;
+  const assetRoot = path.join(__dirname, "assets");
+  let pack;
+  try { pack = JSON.parse(fs.readFileSync(packFile, "utf8")); } catch (e) { console.log("asset pack unreadable: " + e.message); return 0; }
+  let written = 0;
+  for (const [rel, b64] of Object.entries((pack && pack.files) || {})) {
+    const dest = path.normalize(path.join(assetRoot, rel));
+    if (!dest.startsWith(assetRoot + path.sep) || fs.existsSync(dest)) continue;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, Buffer.from(b64, "base64"));
+    written++;
+  }
+  console.log(`asset pack: unpacked ${written} files`);
+  return written;
+}
+
 function countNatroIcons() {
   try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
 }
@@ -898,5 +916,6 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 70000;
 server.listen(PORT, () => {
   console.log(`mist-v4 Dashboard running on http://localhost:${PORT}`);
+  unpackAssetPack();
   ensureNatroAssets();
 });
