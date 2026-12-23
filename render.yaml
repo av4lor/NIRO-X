@@ -10,4 +10,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: VYTRIX_DASHBOARD_URL
-        value: https://vytrix-dashboard-wvse.onrender.com/
+        value: https://mist-v4.onrender.com/
