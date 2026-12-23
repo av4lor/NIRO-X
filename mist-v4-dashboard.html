@@ -427,6 +427,13 @@ html
     .pagehead h1 { font-size: 34px; }
     .hero .v { font-size: 42px; }
   }
+  /* star strip + star float: keep it alive */
+  .hero svg.star g, .ovstar g { transform-box: view-box; animation: starFloat 6s ease-in-out infinite; }
+  .ovstar path { animation: ribbonFlow 4s ease-in-out infinite; }
+  .ovstar foreignObject { animation: starFloat 6s ease-in-out infinite; }
+  @keyframes starFloat { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(2deg); } }
+  @keyframes ribbonFlow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .hero svg.star g, .ovstar g, .ovstar foreignObject, .ovstar path { animation: none; } }
 </style>
 <link rel="icon" href="">
 </head>
@@ -865,7 +872,7 @@ const RECIPES = {
 const TIER_COLORS = { Supreme:"#38bdf8", Diamond:"#67e8f9", Gold:"#fbbf24", Silver:"#cbd5e1", Bronze:"#d97706", Moon:"#fde047", "King Beetle":"#34d399", "Stick Bug":"#a3a3a3" };
 const NECTAR_COLORS = { Comforting:"#38bdf8", Motivating:"#c084fc", Satisfying:"#f472b6", Refreshing:"#4ade80", Invigorating:"#fb7185" };
 
-const IMG_CACHE_KEY = "vytx_img_cache_v1", KEY_STORAGE = "vytx_dashboard_key";
+const IMG_CACHE_KEY = "mxst_img_cache_v1", KEY_STORAGE = "mxst_dashboard_key";
 const imgCache = (() => { try { return JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); } catch { return {}; } })();
 const inFlightImg = new Map(), wikiNeg = new Set();
 function saveImgCache() { try { localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); } catch {} }
@@ -1643,7 +1650,7 @@ async function generateDashboardKey() {
       }
     }
   } catch {}
-  const chars = "abcdef0123456789"; let k = "vytx_"; for (let i = 0; i < 6; i++) k += chars[Math.floor(Math.random() * chars.length)];
+  const chars = "abcdef0123456789"; let k = "mxst_"; for (let i = 0; i < 6; i++) k += chars[Math.floor(Math.random() * chars.length)];
   localStorage.setItem(KEY_STORAGE, k);
   const inp = document.getElementById("apiKeyInput"); inp.value = k; inp.type = "text";
   status.textContent = "Dashboard Key generated locally — host the dashboard to enable live sync.";

@@ -379,11 +379,11 @@ function readBody(req) {
 }
 
 function newKey() {
-  return "vytx_" + crypto.randomBytes(3).toString("hex");
+  return "mxst_" + crypto.randomBytes(3).toString("hex");
 }
 
 function isValidKeyFormat(k) {
-  return typeof k === "string" && /^vytx_[a-f0-9]{6}$/i.test(k.trim());
+  return typeof k === "string" && /^mxst_[a-f0-9]{6}$/i.test(k.trim());
 }
 
 function getKeyFromReq(req, fullUrl, body) {
