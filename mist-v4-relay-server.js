@@ -13,7 +13,7 @@ const DASHBOARD_FILE = path.join(__dirname, DASHBOARD_CANDIDATES.find(n => fs.ex
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 const NATRO_DIR = path.join(__dirname, "assets", "natro");
-const DASHBOARD_URL = process.env.VYTRIX_DASHBOARD_URL || "https://vytrix-dashboard-wvse.onrender.com/";
+const DASHBOARD_URL = process.env.VYTRIX_DASHBOARD_URL || "https://mist-v4.onrender.com/";
 const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
