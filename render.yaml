@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: vytrix-dashboard
+    name: mist-v4
     runtime: node
     plan: free
     buildCommand: npm install
