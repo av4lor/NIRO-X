@@ -659,7 +659,9 @@ const server = http.createServer(async (req, res) => {
     let file = real ? path.join(NATRO_DIR, real + ".png") : null;
     if (!file || !fs.existsSync(file)) file = resolveLocalAssetFallback(name);
     if (!file || !fs.existsSync(file)) {
-      const cellBuf = await spriteLookupNatro(name, kind);
+      // Items must come from real icon PNGs only. The sprite-sheet crop fallback picks the wrong
+      // cells (coloured backgrounds), so it is skipped for item icons.
+      const cellBuf = kind === "item" ? null : await spriteLookupNatro(name, kind);
       if (cellBuf) {
         res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
         return res.end(cellBuf);
