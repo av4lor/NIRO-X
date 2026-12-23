@@ -1,13 +1,13 @@
 services:
   - type: web
-    name: mist-v4
+    name: NIRO-X
     runtime: node
     plan: free
     buildCommand: npm install
-    startCommand: node mist-v4-relay-server.js
+    startCommand: node NIRO-X-relay-server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: VYTRIX_DASHBOARD_URL
+      - key: NIROX_DASHBOARD_URL
         value: https://mist-v4.onrender.com/

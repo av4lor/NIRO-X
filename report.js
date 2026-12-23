@@ -1,9 +1,7 @@
 "use strict";
 /*
- * VYTRIX session graph card.
- * Layout and colours are modelled on Natro Macro's StatMonitor
- * (https://github.com/NatroTeam/NatroMacro, GPL-3.0, see assets/NATRO_LICENSE.md).
- * Every value, graph point and buff timeline is drawn from the live VYTRIX
+ * NIRO-X session graph card.
+ * Every value, graph point and buff timeline is drawn from the live NIRO-X
  * telemetry posted to /api/sync. Nothing here is generated or simulated:
  * when a series has no samples the panel shows an explicit "no data" state.
  */
@@ -35,9 +33,9 @@ function registerFont(file, family) {
   }
 }
 if (createCanvas) {
-  if (registerFont("DejaVuSans-Bold.ttf", "VytrixBold")) boldFont = "VytrixBold";
-  if (registerFont("DejaVuSans.ttf", "VytrixReg")) regFont = "VytrixReg";
-  if (registerFont("DejaVuSansCondensed-Bold.ttf", "VytrixCond")) condFont = "VytrixCond";
+  if (registerFont("DejaVuSans-Bold.ttf", "NIRO-XBold")) boldFont = "NIRO-XBold";
+  if (registerFont("DejaVuSans.ttf", "NIRO-XReg")) regFont = "NIRO-XReg";
+  if (registerFont("DejaVuSansCondensed-Bold.ttf", "NIRO-XCond")) condFont = "NIRO-XCond";
 }
 
 // ---------- formatting ----------
@@ -91,7 +89,7 @@ function refreshIconIndex(force) {
       if (!f.toLowerCase().endsWith(".png")) continue;
       const base = f.slice(0, -4);
       const low = base.toLowerCase();
-      // Natro has tiny text bitmaps (e.g. pBMBearPolar 14x1, pBMGuiding 12x2)
+      // Some icon bitmaps are tiny text sprites (e.g. pBMBearPolar 14x1, pBMGuiding 12x2)
       // that share a lowercase name with the real square icon. Skip them.
       if (low.startsWith("pbm")) {
         const sz = pngSize(path.join(NATRO_DIR, f));
@@ -266,7 +264,7 @@ function buildSeries(st) {
     const first = rawSamples[0].t, last = rawSamples[rawSamples.length - 1].t;
     // Show the last hour when there is at least an hour of history, otherwise
     // fill the panel with the data that actually exists (never repeat or fake it).
-    // Always show the full last hour, like Natro. The script samples every 10 s,
+    // Always show the full last hour. The script samples every 10 s,
     // so the newest sample can be up to 10 s old; anchor the window to it.
     const span = 3600e3;
     out.to = last;
@@ -280,7 +278,7 @@ function buildSeries(st) {
       out.honeyRates.push({ t: b.t, v: rate, s: a.s || b.s });
     }
     // Turn tall conversion spikes (which happen between two samples) into a
-    // smooth bump, the same way Natro's smoothed honey/sec curve looks.
+    // smooth bump, the same way a smoothed honey/sec curve looks.
     const rates = out.honeyRates.map((p) => p.v);
     if (rates.length >= 5) {
       const med = [...rates].sort((x, y) => x - y)[Math.floor(rates.length / 2)];
@@ -342,7 +340,7 @@ function buildSeries(st) {
 }
 
 // ---------- StatMonitor layout ----------
-// Coordinates are in a 1960 x 1895 space matching Natro Macro's StatMonitor.
+// Coordinates are in a 1960 x 1895 space.
 const LINE_ROWS = [
   { keys: ["Blue Boost", "Red Boost", "White Boost"], colors: ["#56a4e4", "#e4564d", "#e8e8e8"], icon: "boost", max: 10 },
   { keys: ["Haste"], colors: ["#e8e8e8"], icon: "haste", max: 10 },
@@ -722,10 +720,9 @@ async function graphs(st) {
 
   card(g, 1443, 1652, 447, 173);
   const date = local(to).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-  text(g, "VYTRIX StatMonitor", 1666, 1690, 19, "#cccccc", "center");
+  text(g, "NIRO-X StatMonitor", 1666, 1690, 19, "#cccccc", "center");
   text(g, `${T(from)} - ${T(to)} • ${date}`, 1666, 1718, 19, "#ffda3d", "center");
   text(g, fitText(g, "Field: " + (st.field || "—"), 420, 19), 1666, 1746, 19, "#00b4ff", "center");
-  text(g, "Layout: Natro Macro StatMonitor (GPL-3.0)", 1666, 1788, 15, "#b47bd1", "center");
   return c.toBuffer("image/png");
 }
 
@@ -736,7 +733,7 @@ async function blank(message) {
   const g = c.getContext("2d");
   g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
   box(g, 10, 10, W - 20, H - 20, 16, C.panel, C.panelEdge, 2);
-  text(g, "VYTRIX SESSION MONITOR", W / 2, 76, 20, C.gold, "center");
+  text(g, "NIRO-X SESSION MONITOR", W / 2, 76, 20, C.gold, "center");
   text(g, message || "Waiting for live telemetry from the script", W / 2, 122, 15, C.sub, "center", "reg");
   return c.toBuffer("image/png");
 }

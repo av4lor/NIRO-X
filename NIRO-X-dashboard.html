@@ -1,0 +1,2051 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIRO-X Dashboard</title>
+<style>
+  :root {
+    --bg0: #0a0710; --pn: #161022; --c1: #1a1330; --c2: #241b3a; --c3: #2a2140;
+    --bd: #3a2a55; --am: #ffc23d; --am2: #ff8a1f; --vi: #9b5cff; --ln: #ffbe46;
+    --tx: #f7efe0; --mu: #9a8fae; --rd: #ff5d6c; --gn: #6dffb0;
+    --bb:#ececef; --bi:#0b0b0c; --hi:#fff; --ac:#d9d9dd; --s1:#fff; --s2:#9c9ca4; --s3:#4a4a50;
+  }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; min-height: 0 !important; overflow: hidden !important; }
+  body {
+    margin: 0; position: fixed; inset: 0; display: flex; flex-direction: column; height: 100dvh;
+    font-family: Inter, "SF Pro Display", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(120% 80% at 85% -10%, color-mix(in srgb, var(--am) 16%, transparent), transparent 60%),
+                radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--vi) 14%, transparent), transparent 60%), var(--bg0);
+    color: var(--tx); overscroll-behavior: none; transition: background .5s, color .3s;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    box-shadow: inset 0 0 68px color-mix(in srgb, var(--am) 22%, transparent), inset 0 0 18px color-mix(in srgb, var(--vi) 16%, transparent);
+  }
+  #bgCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: .95; }
+  aside { display: none !important; }
+  .hdr {
+    position: sticky !important; top: 0; z-index: 60 !important; flex: 0 0 auto; height: 62px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+    border-bottom: 1px solid var(--bd); background: color-mix(in srgb, var(--bg0) 86%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--hi) 6%, transparent), 0 10px 34px rgba(0,0,0,.2);
+  }
+  .hdr-l, .hdr-r { display: flex; align-items: center; gap: 18px; }
+  .logo { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 800; letter-spacing: -1px; color: var(--hi); user-select: none; }
+  .logo-img { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+  .vsep { width: 1px; height: 20px; background: var(--bd); }
+  .pagemenu { position: relative; z-index: 61; }
+  .pm-btn, .ghost {
+    background: none; border: 0; color: var(--tx); font: 600 14px Inter, system-ui, sans-serif;
+    display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 8px 6px; border-radius: 8px;
+    transition: background .18s, color .18s;
+  }
+  .pm-btn:hover, .ghost:hover { background: var(--c2); }
+  .pm-btn svg, .ghost svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pm-list {
+    position: absolute; top: 44px; left: -8px; min-width: 220px; z-index: 100 !important;
+    background: var(--pn) !important; opacity: 1 !important; isolation: isolate;
+    border: 1px solid var(--bd); border-radius: 12px; padding: 6px; display: none;
+    box-shadow: 0 20px 50px rgba(0,0,0,.6);
+  }
+  .pm-list.open { display: block; animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+  .pm-list .nav-btn {
+    display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--mu);
+    font: 500 13.5px Inter, system-ui, sans-serif; padding: 9px 12px; border-radius: 8px; cursor: pointer;
+  }
+  .pm-list .nav-btn:hover, .pm-list .nav-btn.active { background: var(--c2); color: var(--hi); }
+  .pm-list .nav-lbl { color: var(--mu); font: 600 10.5px Inter, sans-serif; letter-spacing: .8px; text-transform: uppercase; padding: 10px 12px 4px; }
+
+  main {
+    position: relative; z-index: 2; max-width: 1440px; width: 100%; margin: 0 auto;
+    padding: 30px 56px 60px; flex: 1 1 auto !important; min-height: 0 !important;
+    overflow-x: hidden !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch;
+  }
+  .page, .page[hidden] { display: none !important; }
+  .page.active:not([hidden]) { display: block !important; overflow: visible !important; padding-bottom: 48px !important; }
+
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: none !important; border: 0 !important; padding: 0 !important; margin: 0 0 28px !important;
+  }
+  .pagehead { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .pagehead h1 { margin: 0; font-size: 46px; line-height: 1; font-weight: 600; letter-spacing: -1.6px; }
+  .pagehead .psep { width: 1px; height: 30px; background: var(--bd); }
+  .crumb { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--mu); }
+  .crumb b { color: var(--tx); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mu); display: inline-block; }
+  .dot.online { background: var(--gn); box-shadow: 0 0 10px color-mix(in srgb, var(--gn) 70%, transparent); animation: breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  .acct { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--c1); border: 1px solid var(--bd); object-fit: cover; display: block; flex-shrink: 0; }
+  .acct h1 { margin: 0; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .btn-w {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bb) 82%, #fff), var(--bb)) !important;
+    color: var(--bi); border: 0; font: 600 13.5px Inter, sans-serif; padding: 12px 20px; border-radius: 10px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 9px; position: relative; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px color-mix(in srgb, var(--ac) 28%, transparent) !important;
+    transition: transform .15s;
+  }
+  .btn-w:hover { transform: translateY(-1px); }
+  .btn-o {
+    background: none; color: var(--tx); border: 1px solid var(--bd); font: 500 13.5px Inter, sans-serif;
+    padding: 11px 16px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-o:hover { background: var(--c2); border-color: var(--ln); }
+  .chip {
+    background: none !important; border: 1px solid var(--bd) !important; color: var(--tx) !important;
+    padding: 6px 11px; border-radius: 9px !important; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: background .15s, border-color .15s, transform .12s;
+  }
+  .chip:hover { background: var(--c2) !important; border-color: var(--ln) !important; }
+  .chip.prim { background: var(--bb) !important; color: var(--bi) !important; border: 0 !important; }
+
+  .sync-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; border-radius: 12px; margin-bottom: 14px;
+    border: 1px solid var(--bd); color: var(--mu); font-size: 13px;
+    background: color-mix(in srgb, var(--c1) 55%, transparent);
+  }
+  .card, .ovmain, .ovc, .tmodal {
+    position: relative; overflow: hidden; background: var(--pn) !important;
+    border: 1px solid var(--bd) !important; border-radius: 16px !important;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hi) 12%, transparent), 0 14px 40px rgba(0,0,0,.22) !important;
+  }
+  .card { padding: 20px 22px !important; margin-bottom: 14px; animation: rise .45s both; transition: border-color .25s; }
+  .card:hover { border-color: var(--ln) !important; }
+  .card, .ovc, .ovmain, .hero {
+    background-color: color-mix(in srgb, var(--pn) 88%, #000) !important;
+    background-image:
+      radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--am) 26%, transparent) 0, transparent 46%),
+      radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--am2) 24%, transparent) 0, transparent 50%),
+      linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) !important;
+    background-size: 180% 180%, 160% 160%, 28px 28px, 28px 28px !important;
+    border: 1px solid color-mix(in srgb, var(--am) 30%, var(--bd)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 32px -16px color-mix(in srgb, var(--am) 60%, transparent) !important;
+  }
+  .card { animation: rise .45s both, boxAurora 16s ease-in-out infinite alternate !important; }
+  .ovc, .ovmain, .hero { animation: boxAurora 16s ease-in-out infinite alternate !important; }
+  .hero { border-radius: 22px; border: 1px solid color-mix(in srgb, var(--am) 30%, var(--bd)); }
+  .hero-ov { position: absolute; pointer-events: none; z-index: 3; overflow: visible; }
+  @keyframes boxAurora { from { background-position: 0% 0%, 100% 100%, 0 0, 0 0; } to { background-position: 100% 60%, 0% 40%, 0 0, 0 0; } }
+  .card::after, .ovc::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, #ffffff 6%, transparent) 50%, transparent 65%);
+    background-size: 220% 100%; animation: boxSheen 9s linear infinite;
+  }
+  @keyframes boxSheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  @media (prefers-reduced-motion: reduce) { .card::after, .ovc::after, .card, .ovc, .ovmain, .hero { animation: none !important; } }
+  .card h3 {
+    margin: 0 0 14px; color: var(--tx) !important; font-size: 15px !important; font-weight: 700 !important;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-bottom: 1px solid var(--bd) !important; padding-bottom: 12px !important;
+  }
+  .card h3 .hdr-ic { display: inline-flex; align-items: center; gap: 8px; }
+  .card h3 span.sub { color: var(--mu); font-size: 11px; font-weight: 600; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .empty {
+    padding: 16px; border-radius: 10px; border: 1px dashed var(--bd);
+    background: color-mix(in srgb, var(--c1) 45%, transparent); color: var(--mu); font-size: 12.5px; text-align: center;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Overview */
+  .ovgrid { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 18px; margin-bottom: 24px; position: relative; }
+  @media(max-width:1000px){ .ovgrid { grid-template-columns: 1fr; } }
+  .ovmain { border-radius: 22px !important; padding: 24px 26px; background-image: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--am) 12%, transparent), transparent 60%) !important; }
+  .ovmain .grip { position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; border-radius: 9px; background: var(--bd); transform: translateX(-50%); }
+  .ovtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .ovst { display: flex; align-items: center; gap: 10px; font-size: 20px; color: var(--mu); }
+  .ovst i { width: 10px; height: 10px; border-radius: 50%; background: var(--mu); }
+  .ovmain.on .ovst i { background: var(--gn); box-shadow: 0 0 12px var(--gn); }
+  .ovmain.off .ovst i { background: var(--rd); }
+  .ovpill { background: var(--bb); color: var(--bi); border-radius: 14px; padding: 10px 18px; font-weight: 600; font-size: 14px; }
+  .ovbig { font-size: 64px; font-weight: 700; letter-spacing: -2.5px; margin: 18px 0 4px; position: relative; z-index: 2; font-variant-numeric: tabular-nums; line-height: 1.05; color: var(--hi); }
+  .ovbig small { font-size: 26px; font-weight: 500; color: var(--mu); margin-left: 4px; }
+  .ovstar { position: absolute; right: -8px; top: 64px; width: 228px; height: 192px; pointer-events: none; z-index: 1; }
+  .ovstrip { position: absolute; pointer-events: none; z-index: 3; overflow: visible; }
+  .sst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; }
+  .earn { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .earn-i { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--bd); border-radius: 12px; min-width: 0; }
+  .earn-i img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+  .earn-i .ov { margin-top: 0; }
+  .ov2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 40px; }
+  .ov4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+  .ok { color: var(--mu); font-size: 13.5px; }
+  .ov { font-size: 21px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .ov em { font-style: normal; font-size: 13px; color: var(--mu); }
+  .ovhr { border: 0; border-top: 1px solid var(--bd); margin: 18px 0; }
+  .ovfh { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  .ovfh i { width: 9px; height: 9px; border-radius: 50%; background: var(--tx); }
+  .ovfh svg { flex: 1; height: 46px; margin-left: 12px; }
+  .ovright { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-content: start; }
+  .ovc { border-radius: 18px !important; padding: 18px 20px; min-width: 0; }
+  .ovc.w2 { grid-column: span 2; }
+  .ovc h4 { margin: 0 0 10px; font-size: 13.5px; font-weight: 600; color: var(--mu); display: flex; justify-content: space-between; }
+  .ovc b.n { font-size: 30px; font-weight: 600; letter-spacing: -1px; color: var(--hi); font-variant-numeric: tabular-nums; }
+  .ovc canvas { width: 100%; height: 150px; display: block; }
+  .ring-big { width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(var(--ac) calc(var(--p)*1%), var(--c3) 0); display: grid; place-items: center; }
+  .ring-big span { width: 76px; height: 76px; border-radius: 50%; background: var(--pn); display: grid; place-items: center; font-weight: 600; }
+
+  /* Session split */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 26px; }
+  .split > div { padding: 0 32px; }
+  .split > div:first-child { padding-left: 0; border-right: 1px solid var(--bd); }
+  .split > div:last-child { padding-right: 0; }
+  .sec { font-size: 26px; font-weight: 600; letter-spacing: -.6px; margin: 0 0 18px; }
+  .rule { height: 1px; background: var(--bd); }
+  .hero {
+    margin: 22px 0 4px; padding: 26px 190px 26px 28px; border: 1px solid var(--bd); border-radius: 16px;
+    position: relative; overflow: hidden; display: flex; gap: 40px; min-height: 150px;
+    background: radial-gradient(120% 140% at 0% 0%, #202022 0%, var(--pn) 55%, var(--bi) 100%);
+  }
+  .hero .k { font-size: 14px; color: var(--mu); margin-bottom: 10px; }
+  .hero .v { font-size: 52px; font-weight: 500; letter-spacing: -2px; line-height: 1; color: var(--hi); font-variant-numeric: tabular-nums; }
+  .hero .v small { font-size: 26px; color: var(--mu); margin-left: 6px; font-weight: 400; }
+  .hero svg.star { position: absolute; right: 6px; top: 8px; width: 170px; height: 150px; pointer-events: none; }
+  .hero svg.star .hero-strip path { stroke-width: 1.6; }
+  .row2 { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; border-bottom: 1px solid var(--bd); font-size: 15px; color: var(--mu); }
+  .row2 b { font-size: 32px; font-weight: 400; letter-spacing: -1px; color: var(--hi); font-variant-numeric: tabular-nums; }
+  .ctl { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--bd); font-size: 15px; }
+  .ctl em { font-style: normal; color: var(--mu); font-size: 14.5px; }
+  .tgl { width: 42px; height: 24px; border-radius: 12px; background: var(--c3); position: relative; transition: background .25s; flex-shrink: 0; }
+  .tgl::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--mu); transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .25s; }
+  .tgl.on { background: var(--ac); }
+  .tgl.on::after { transform: translateX(18px); background: var(--pn); }
+  .barwrap { width: 200px; height: 2px; background: var(--c3); border-radius: 2px; position: relative; margin: 0 18px 0 auto; }
+  .barwrap i { position: absolute; left: 0; top: 0; height: 2px; background: var(--ac); border-radius: 2px; transition: width .6s; }
+  .foot-actions { display: flex; justify-content: space-between; padding-top: 20px; }
+
+  /* Amulets & Blender cards (Account Details + Session) */
+  .amulets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .amulet-card {
+    background: color-mix(in srgb, var(--c1) 92%, #000); border: 1px solid var(--bd); border-radius: 13px;
+    padding: 14px 15px; display: flex; flex-direction: column; gap: 10px;
+    transition: border-color .2s, transform .2s;
+  }
+  .amulet-card:hover { border-color: var(--ln); transform: translateY(-2px); }
+  .amulet-head { display: flex; align-items: center; gap: 10px; }
+  .amulet-ico {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+    background: radial-gradient(circle, var(--c2), #08080a);
+    border: 1.5px solid var(--ac-tier, var(--am)); display: flex; align-items: center; justify-content: center;
+  }
+  .amulet-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
+  .amulet-title { font-size: 13.5px; font-weight: 700; color: var(--hi); line-height: 1.25; }
+  .amulet-body { border-top: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+  .amulet-passive { text-align: center; font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 3px; letter-spacing: .2px; }
+  .amulet-stat { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
+  .amulet-stat span { color: var(--mu); }
+  .amulet-stat b { color: #4ade80; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+
+  .blender-card {
+    background: color-mix(in srgb, var(--c1) 92%, #000); border: 1px solid var(--bd); border-radius: 13px;
+    padding: 15px 16px; display: flex; align-items: center; gap: 14px; max-width: 560px;
+  }
+  .blender-ico {
+    width: 56px; height: 56px; border-radius: 10px; background: var(--c2); border: 1px solid var(--bd);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+  }
+  .blender-ico img { width: 42px; height: 42px; object-fit: contain; display: block; }
+  .blender-meta { flex: 1; min-width: 0; }
+  .blender-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .blender-name { font-size: 15px; font-weight: 700; color: var(--hi); }
+  .blender-pill {
+    background: var(--c2); border: 1px solid var(--bd); border-radius: 7px; padding: 3px 9px;
+    font-size: 11.5px; font-weight: 700; color: var(--mu); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .blender-bar { width: 100%; height: 9px; border-radius: 99px; background: color-mix(in srgb, var(--c3) 90%, #3f3f46); overflow: hidden; }
+  .blender-bar > div { height: 100%; border-radius: 99px; background: var(--hi); transition: width .4s ease; }
+  .blender-time {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 11.5px;
+    color: var(--mu); background: var(--c2); border: 1px solid var(--bd); border-radius: 7px; padding: 3px 9px;
+  }
+
+  .acct-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .acct-stat-box { background: var(--c1); border: 1px solid var(--bd); border-radius: 12px; padding: 14px; }
+  .acct-stat-box .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--mu); font-weight: 700; }
+  .acct-stat-box .val { font-size: 22px; font-weight: 700; margin-top: 5px; color: var(--hi); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .prog { width: 100%; height: 8px; background: var(--c1); border: 1px solid var(--bd); border-radius: 4px; overflow: hidden; margin: 7px 0 5px; }
+  .prog > div { height: 100%; background: linear-gradient(90deg, var(--am), var(--am2)); }
+  .gs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+  .gs-card, .planter-card {
+    background: color-mix(in srgb, var(--c1) 75%, transparent); border: 1px solid var(--bd);
+    border-radius: 8px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .gs-card img, .planter-icons img.main { width: 44px; height: 44px; object-fit: contain; }
+  .planter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
+  .planter-icons { display: flex; align-items: center; gap: 5px; }
+  .planter-icons img.sub { width: 20px; height: 20px; object-fit: contain; }
+  .nectars { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 8px; }
+  .ring { background: color-mix(in srgb, var(--c1) 75%, transparent); border-radius: 8px; padding: 9px; text-align: center; border: 1px solid var(--bd); }
+  .ring-c { width: 56px; height: 56px; border-radius: 99px; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; background: conic-gradient(var(--rc) calc(var(--pct) * 1%), var(--c2) 0); }
+  .ring-c .inner { width: 44px; height: 44px; border-radius: 99px; background: var(--pn); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ring-c .inner img { width: 30px; height: 30px; object-fit: contain; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); }
+  th { color: var(--mu); font-weight: 800; font-size: 10px; text-transform: uppercase; letter-spacing: .6px; }
+  .tooltip {
+    position: fixed; z-index: 999; pointer-events: none; max-width: 240px;
+    background: var(--pn); border: 1px solid var(--am); border-radius: 8px; padding: 8px 10px;
+    font-size: 11.5px; color: var(--tx); box-shadow: 0 10px 26px rgba(0,0,0,.65); display: none;
+  }
+  .tooltip strong { color: var(--am); display: block; margin-bottom: 3px; }
+  .tooltip .stat { color: var(--mu); font-size: 11px; line-height: 1.4; }
+
+  /* Hive Layout */
+  .hive-shell { background: radial-gradient(1100px 520px at 50% 0%, #1b1609, #0a0a08 72%); border: 1px solid #2d2510; border-radius: 16px; padding: 20px 26px 28px; color: #f4efe2; }
+  .hive-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+  .hive-head h2 { margin: 0; font-size: 26px; letter-spacing: -.5px; color: #fff; font-weight: 800; }
+  .hive-head p { margin: 3px 0 0; color: #b9b29c; font-size: 13px; }
+  .hive-head-btns { display: flex; gap: 8px; }
+  .hbtn { background: #191712; color: #f4efe2; border: 1px solid #34301f; border-radius: 10px; padding: 7px 13px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .hbtn:hover { background: #242116; }
+  .hbtn-x { width: 32px; text-align: center; padding: 7px 0; font-size: 15px; line-height: 1; }
+  .hive-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px, 430px); gap: 22px; align-items: start; }
+  @media (max-width: 860px){ .hive-layout { grid-template-columns: 1fr; } }
+  .hive-board { background: #2a2309; border: 1px solid #4a3f10; border-radius: 14px; padding: 18px 14px; display: flex; justify-content: center; overflow-x: auto; min-height: 300px; }
+  .hive-cols { display: flex; align-items: flex-end; margin: auto 0; padding-left: 14px; }
+  .hive-col { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; margin-left: -14px; width: 72px; }
+  .hive-col.raised { margin-bottom: 33px; }
+  .hex { position: relative; width: 72px; height: 62px; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background: #17130a; cursor: pointer; flex: 0 0 auto; }
+  .hex:hover { filter: brightness(1.1); z-index: 2; }
+  .hex .hex-in { position: absolute; inset: 2px; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background: var(--hexc, #dcdce4); }
+  .hex.gifted { background: #fff21f; }
+  .hex.gifted .hex-in { inset: 4px; box-shadow: inset 0 0 9px 3px rgba(255,242,31,.85); }
+  .hex-star { position: absolute; left: 39px; top: 3px; width: 15px; height: 15px; z-index: 4; pointer-events: none; }
+  .hex.empty { background: #17130a; opacity: .55; cursor: default; --hexc: #3a3216; }
+  .hex-face { position: absolute; left: 17px; top: 10px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+  .bee-tint { display: block; background: var(--facec, #111); -webkit-mask: var(--face) center / contain no-repeat; mask: var(--face) center / contain no-repeat; }
+  .hex-face.missing { font-size: 10px; font-weight: 800; color: #111; text-align: center; line-height: 11px; }
+  .hex-lv { position: absolute; left: 13px; bottom: 3px; z-index: 3; font-size: 14px; font-weight: 900; color: #fff; line-height: 14px; pointer-events: none; text-shadow: -1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000; }
+  .hive-side { background: linear-gradient(180deg,#1a1509,#100e08); border: 1px solid #3a2f12; border-radius: 16px; padding: 18px; }
+  .hive-side-title { font-size: 21px; font-weight: 800; color: #fff; margin-bottom: 12px; }
+  .hive-comp { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow-y: auto; padding-right: 6px; }
+  .comp-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #1c1910; border: 1px solid #2b2617; border-radius: 12px; }
+  .comp-ico { width: 36px; height: 36px; border-radius: 50%; background: #0b0b08; display: flex; align-items: center; justify-content: center; overflow: hidden; flex: 0 0 36px; }
+  .comp-ico img { width: 28px; height: 28px; object-fit: contain; display: block; }
+  .comp-name { flex: 1; font-weight: 800; font-size: 14px; color: #f4efe2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .comp-count { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 800; color: #f6c945; background: #26200f; border: 1px solid #3d3216; border-radius: 7px; padding: 2px 7px; }
+  .comp-count.gift { color: #ffe89a; }
+
+  /* Calculators */
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  label { display: block; font-size: 10px; color: var(--mu); font-weight: 800; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
+  input[type=number], input[type=text], input[type=password], input[type=search], select {
+    width: 100%; background: var(--c1) !important; color: var(--tx) !important; border: 1px solid var(--bd) !important;
+    border-radius: 9px !important; padding: 8px 10px; font-size: 12.5px; outline: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  input:focus, select:focus { border-color: var(--am) !important; }
+  .result-box { background: color-mix(in srgb, var(--c1) 75%, transparent); border: 1px solid var(--bd); border-radius: 10px; padding: 12px; margin-top: 8px; }
+  .bond-box { display: flex; flex-wrap: wrap; gap: 10px 26px; padding: 12px 16px; border: 1px solid var(--bd); border-radius: 12px; margin: 4px 0 18px; background: color-mix(in srgb, var(--c1) 55%, transparent); }
+  .bond-buff { display: flex; flex-direction: column; gap: 3px; min-width: 130px; font-size: 12px; color: var(--mu); }
+  .bond-buff b { font-size: 16px; color: var(--tx); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-buff b.on { color: var(--gn); }
+  .bond-buff b.off { color: var(--mu); }
+  .bond-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .bond-kpi { background: color-mix(in srgb, var(--c1) 60%, transparent); border: 1px solid var(--bd); border-radius: 10px; padding: 12px 14px; }
+  .bond-kpi .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--mu); font-weight: 800; }
+  .bond-kpi .val { font-size: 24px; font-weight: 800; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-kpi .sub { font-size: 11px; color: var(--mu); margin-top: 2px; }
+  .bond-kpi.red .val { color: var(--rd); }
+  .bond-kpi.gold .val { color: var(--am); }
+  .missing-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 7px; background: color-mix(in srgb, var(--rd) 10%, transparent); border: 1px solid color-mix(in srgb, var(--rd) 35%, transparent); margin-bottom: 5px; font-size: 12.5px; font-weight: 700; }
+  .missing-left { display: flex; align-items: center; gap: 8px; }
+  .missing-left img { width: 24px; height: 24px; object-fit: contain; }
+  .missing-item .need { color: var(--rd); font-weight: 900; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ok-banner { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--gn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--gn) 45%, transparent); color: var(--gn); font-weight: 700; font-size: 12.5px; }
+  .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid var(--bd); background: var(--c1); color: var(--mu); }
+  .sync-pill.on { color: var(--gn); border-color: color-mix(in srgb, var(--gn) 45%, transparent); background: color-mix(in srgb, var(--gn) 10%, transparent); }
+  .key-box { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .key-box input { flex: 1; min-width: 220px; }
+  .steps { margin: 10px 0 0; padding-left: 18px; color: var(--mu); font-size: 12.5px; line-height: 1.7; }
+  .steps b { color: var(--tx); }
+
+  /* Remote Control UI */
+  .rm-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .rm-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; border: 1px solid var(--bd); background: var(--c1); color: var(--mu); }
+  .rm-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--rd); }
+  .rm-pill.on { color: var(--gn); border-color: color-mix(in srgb, var(--gn) 45%, transparent); background: color-mix(in srgb, var(--gn) 10%, transparent); }
+  .rm-pill.on i { background: var(--gn); box-shadow: 0 0 8px var(--gn); animation: breathe 1.8s infinite; }
+  .rm-pill.warn { color: var(--am); border-color: color-mix(in srgb, var(--am) 45%, transparent); background: color-mix(in srgb, var(--am) 10%, transparent); }
+  .rm-pill.warn i { background: var(--am); }
+  .rm-search-wrap { position: relative; display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; max-width: 420px; }
+  #rmTabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: var(--c1); border: 1px solid var(--bd); border-radius: 12px; }
+  .rm-tab {
+    background: transparent; border: 0; color: var(--mu); font: 600 12.5px Inter, system-ui, sans-serif;
+    padding: 8px 13px; border-radius: 8px; cursor: pointer; transition: all .22s cubic-bezier(.2,.8,.2,1);
+  }
+  .rm-tab:hover { color: var(--tx); background: var(--c2); }
+  .rm-tab.active { color: var(--bi); background: var(--bb); box-shadow: 0 4px 14px rgba(0,0,0,.28); transform: translateY(-1px); }
+  #rmMsg { font-size: 12px; color: var(--mu); min-height: 18px; margin-top: 8px; }
+  #rmBody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 14px; margin-top: 14px; align-items: start; transition: opacity .25s ease; }
+  #rmBody.switching { opacity: 0; transform: translateY(8px); }
+  #rmBody .card { animation: rise .28s both; }
+  .rm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--bd) 55%, transparent); font-size: 13px; }
+  .rm-row:last-child { border-bottom: 0; }
+  .rm-row > span { min-width: 0; overflow-wrap: anywhere; color: var(--tx); }
+  .rm-row input[type=text], .rm-row input[type=number], .rm-row input[type=password], .rm-row select { width: 150px; max-width: 48%; min-height: 34px; }
+  .rm-switch { position: relative; width: 42px; height: 24px; flex: 0 0 42px; cursor: pointer; }
+  .rm-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .rm-switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--c3); border: 1px solid var(--bd); transition: background .22s, border-color .22s; }
+  .rm-switch span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--mu); transition: transform .22s cubic-bezier(.3,1.4,.5,1), background .22s; }
+  .rm-switch input:checked + span { background: var(--bb); border-color: var(--bb); }
+  .rm-switch input:checked + span::after { transform: translateX(18px); background: var(--bi); }
+  .rm-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 6px; }
+  .rm-chips .chip.on { background: var(--bb) !important; color: var(--bi) !important; border-color: var(--bb) !important; }
+  .rm-order { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .rm-order div { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 9px; background: var(--c1); border: 1px solid var(--bd); border-radius: 8px; font-size: 12px; }
+
+  /* Theme popup & boot */
+  .tov { position: fixed; inset: 0; z-index: 80; background: rgba(5,5,8,.55); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .tov.show { display: flex; }
+  .tov.show .tmodal { animation: tpop .35s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes tpop { from { opacity: 0; transform: scale(.93) translateY(12px); } }
+  .tmodal { border-radius: 28px !important; padding: 28px 30px 32px; max-width: 1040px; width: 100%; }
+  .tmh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .tmh h2 { margin: 0; font-size: 36px; font-weight: 500; }
+  .tx { background: none; border: 0; color: var(--mu); font-size: 32px; cursor: pointer; line-height: 1; }
+  .tx:hover { color: var(--tx); }
+  .tgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  @media(max-width:800px){ .tgrid { grid-template-columns: repeat(2, 1fr); } }
+  .tc { border: 2px solid var(--bd); border-radius: 20px; overflow: hidden; cursor: pointer; background: var(--c1); padding: 0; font: inherit; color: var(--tx); text-align: left; transition: transform .2s; }
+  .tc:hover { transform: translateY(-4px); }
+  .tc.sel { border: 3px solid var(--tx); }
+  .tp { height: 120px; position: relative; overflow: hidden; }
+  .tp .ps { position: absolute; right: 12px; top: 12px; width: 92px; height: 92px; }
+  .tp .swoosh { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .tl { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; font-size: 18px; background: var(--c1); }
+  .bgrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; align-items: center; color: var(--mu); font-size: 14px; }
+  .bgrow button { background: none; border: 1px solid var(--bd); color: var(--tx); border-radius: 99px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+  .bgrow button.on { background: var(--bb); color: var(--bi); border-color: transparent; }
+
+  #boot {
+    position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--am) 38%, transparent) 0%, color-mix(in srgb, var(--bg0) 62%, transparent) 62%, color-mix(in srgb, var(--bg0) 84%, transparent) 100%) !important;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); overflow: hidden; transition: opacity .8s ease;
+  }
+  #boot::before, #boot::after {
+    content: ""; position: absolute; left: 50%; top: 42%; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+    border-radius: 50%; border: 3px solid var(--am); opacity: 0; pointer-events: none; animation: bootRing 1.9s cubic-bezier(.2,.7,.3,1) infinite;
+  }
+  #boot::after { animation-delay: .95s; }
+  @keyframes bootRing { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(4.2); opacity: 0; } }
+  #boot.out { opacity: 0; pointer-events: none; }
+  #boot .bt { font-size: 46px; font-weight: 800; letter-spacing: .08em; display: flex; align-items: center; gap: 14px; animation: rise .8s both; }
+  #boot .bb { width: 220px; height: 3px; background: var(--c3); border-radius: 9px; overflow: hidden; }
+  #boot .bb i { display: block; height: 100%; width: 0; background: var(--tx); box-shadow: 0 0 14px var(--ac); transition: width 1.6s cubic-bezier(.25,.8,.25,1); }
+  #boot small { color: var(--mu); font-size: 13px; letter-spacing: .1em; }
+  body.hide-private #acctName, body.hide-private #acctAvatar, body.hide-private #apiKeyInput { filter: blur(7px); }
+  @media (max-width: 960px) {
+    main { padding: 22px 16px 50px; }
+    .split { grid-template-columns: 1fr; }
+    .split > div { padding: 0 !important; border: 0 !important; }
+    .hdr { padding: 0 16px; }
+    .hero { flex-wrap: wrap; gap: 20px; padding-right: 28px; }
+    .pagehead h1 { font-size: 34px; }
+    .hero .v { font-size: 42px; }
+  }
+  /* star strip + star float: keep it alive */
+  .hero svg.star g.float, .ovstar g { transform-box: view-box; animation: starFloat 6s ease-in-out infinite; }
+  .ovstar path, .ovstrip path { animation: ribbonFlow 4s ease-in-out infinite; }
+  .ovstar foreignObject { animation: starFloat 6s ease-in-out infinite; }
+  @keyframes starFloat { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(2deg); } }
+  @keyframes ribbonFlow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .hero svg.star g.float, .ovstar g, .ovstar foreignObject, .ovstar path, .ovstrip path { animation: none; } }
+
+  .hero, .ovmain {
+    background-image: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--am) 22%, transparent) 0, transparent 46%), radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--am2) 20%, transparent) 0, transparent 50%), linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) !important;
+    background-size: 180% 180%, 160% 160%, 28px 28px, 28px 28px !important;
+    background-position: 0 0, 0 0, 0 0, 0 0 !important;
+    background-repeat: no-repeat, no-repeat, repeat, repeat !important;
+    animation: none !important;
+  }
+  .ovstrip, .hero-ov { display: none !important; }
+</style>
+<link rel="icon" href="">
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="tooltip" id="tip"></div>
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="logo"><span id="logoStar" class="logo-img" role="img" aria-label="NIRO-X logo"></span><span>NIRO-X</span></div>
+    <span class="vsep"></span>
+    <div class="pagemenu">
+      <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="pm-list" id="pmList">
+        <button class="nav-btn active" onclick="go('home', this)">Home</button>
+        <button class="nav-btn" onclick="go('session', this)">Session</button>
+        <button class="nav-btn" onclick="go('graphs', this)">Macro Graphs</button>
+        <button class="nav-btn" onclick="go('hive', this)">Hive Layout</button>
+        <button class="nav-btn" onclick="go('remote', this)">Remote</button>
+        <div class="nav-lbl">Calculators</div>
+        <button class="nav-btn" onclick="go('bond', this)">Bond Calculator</button>
+        <button class="nav-btn" onclick="go('recipe', this)">Recipe Calculator</button>
+        <button class="nav-btn" onclick="go('ticket', this)">Ticket Shop</button>
+        <div class="nav-lbl">Account</div>
+        <button class="nav-btn" onclick="go('account', this)">Account Details</button>
+        <button class="nav-btn" onclick="go('apikey', this)">Dashboard Key</button>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <button class="ghost" onclick="openTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Theme</button>
+    <span class="vsep"></span>
+    <button class="ghost" onclick="document.body.classList.toggle('hide-private')"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 6.7A12 12 0 0 0 2.5 12c1 2 4.5 6 9.5 6a9.7 9.7 0 0 0 3.4-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button>
+  </div>
+</header>
+<div style="display:none"><div id="themeRow"></div><select id="bgModeSel" onchange="setBgMode(this.value)"><option value="none">None</option></select></div>
+
+<div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div><div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
+<div id="boot"><div class="bt"><span id="bootStar"></span>NIRO-X</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
+
+<main>
+  <div class="topbar">
+    <div class="pagehead">
+      <h1 id="pageTitle">Home</h1>
+      <span class="psep"></span>
+      <div class="crumb"><span class="dot" id="runDot"></span><b id="stTask">Offline</b><span>/</span><span id="stField">No data yet</span></div>
+    </div>
+    <div class="acct">
+      <img class="avatar" id="acctAvatar" alt="" style="display:none">
+      <div>
+        <h1><span id="acctName">Not Connected</span></h1>
+        <div style="font-size:11.5px;color:var(--mu)" id="acctSub">Generate a Dashboard Key and paste it into your script's Dashboard tab.</div>
+      </div>
+      <button class="btn-w" onclick="fetchLiveState()" style="margin-left:10px">Refresh</button>
+    </div>
+  </div>
+
+  <div class="sync-banner" id="syncBanner">
+    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>NIRO-X → Webhook → Dashboard Key</b>.</span>
+    <button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>
+  </div>
+
+  <section class="page active" id="page-home">
+    <div class="ovgrid">
+      <div class="ovmain off" id="ovMain"><div class="grip"></div>
+        <svg class="ovstar" viewBox="0 0 228 192" id="ovStar"></svg>
+        <div class="ovtop"><div class="ovst"><i></i><span id="ovSt">Offline</span></div><div class="ovpill" id="ovPill">&#9654; Waiting</div></div>
+        <div class="ovbig" id="ovHph">&mdash;</div>
+        <div class="ov2"><div><div class="ok">Total honey</div><div class="ov" id="ovTot">&mdash;</div></div><div><div class="ok">Uptime</div><div class="ov" id="ovUp">&mdash;</div></div></div>
+        <hr class="ovhr"><div class="ovfh"><i></i>FPS monitor<svg id="ovSpark" viewBox="0 0 300 46" preserveAspectRatio="none"></svg></div>
+        <div class="ov4"><div><div class="ok">Current</div><div class="ov" id="fpC">&mdash;</div></div><div><div class="ok">Avg</div><div class="ov" id="fpA">&mdash;</div></div><div><div class="ok">Min</div><div class="ov" id="fpM">&mdash;</div></div><div><div class="ok">Max</div><div class="ov" id="fpX">&mdash;</div></div></div>
+        <hr class="ovhr"><div class="ov2" style="margin-top:0"><div><div class="ok">Ping</div><div class="ov"><span id="pgC">&mdash;</span> <em>ms</em></div></div><div><div class="ok">Avg ping</div><div class="ov"><span id="pgA">&mdash;</span> <em>ms</em></div></div></div>
+      </div>
+      <div class="ovright">
+        <div class="ovc"><h4>Honey / sec</h4><b class="n" id="ovHps">&mdash;</b></div>
+        <div class="ovc"><h4>Tokens collected</h4><b class="n" id="ovTok">&mdash;</b></div>
+        <div class="ovc"><h4>Current honey</h4><b class="n" id="ovCur">&mdash;</b></div>
+        <div class="ovc w2"><h4>Honey / sec <span>live history</span></h4><canvas id="ovChart"></canvas></div>
+        <div class="ovc" style="display:flex;gap:18px;align-items:center"><div class="ring-big" id="ovRing" style="--p:0"><span id="ovRingT">0%</span></div><div><h4 style="display:block">Backpack</h4><div class="ok" id="ovBag">&mdash;</div></div></div>
+        <div class="ovc"><h4>Activity</h4><div class="ov" id="ovTask" style="font-size:18px">&mdash;</div><div class="ok" id="ovField" style="margin-top:6px">&mdash;</div></div>
+        <div class="ovc w2"><h4>Session stats <span>this run</span></h4><div class="sst">
+          <div><div class="ok">Session honey</div><div class="ov" id="ssHoney">&mdash;</div></div>
+          <div><div class="ok">Honey / hr</div><div class="ov" id="ssHph">&mdash;</div></div>
+          <div><div class="ok">Uptime</div><div class="ov" id="ssUp">&mdash;</div></div>
+          <div><div class="ok">Tokens</div><div class="ov" id="ssTok">&mdash;</div></div>
+          <div><div class="ok">Vicious</div><div class="ov" id="ssVic">&mdash;</div></div>
+          <div><div class="ok">Bosses</div><div class="ov" id="ssBoss">&mdash;</div></div>
+          <div><div class="ok">Bugs</div><div class="ov" id="ssBug">&mdash;</div></div>
+          <div><div class="ok">Sprouts</div><div class="ov" id="ssSpr">&mdash;</div></div>
+          <div><div class="ok">Planters</div><div class="ov" id="ssPlt">&mdash;</div></div>
+          <div><div class="ok">Quests</div><div class="ov" id="ssQst">&mdash;</div></div>
+          <div><div class="ok">Disconnects</div><div class="ov" id="ssDc">&mdash;</div></div>
+        </div></div>
+        <div class="ovc w2"><h4>Earned this session <span id="earnN">0 items</span></h4><div class="earn" id="earnGrid"><div class="ok">Nothing earned yet</div></div></div>
+      </div>
+      <svg class="ovstrip" id="ovStrip"></svg>
+    </div>
+  </section>
+
+  <section class="page" id="page-session">
+    <div class="split">
+      <div>
+        <h2 class="sec">Session</h2>
+        <div class="rule"></div>
+        <div class="hero">
+          <div><div class="k">Session honey</div><div class="v" id="sessHoney">&mdash;</div></div>
+          <div><div class="k">Honey per hour</div><div class="v" id="honeyHr">&mdash;</div></div>
+          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient></defs><g transform="translate(120 96)"><g class="float"><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></g></svg>
+        </div>
+        <div class="row2"><span>Uptime</span><b id="kpiUptime">&mdash;</b></div>
+        <div class="row2"><span>Current honey</span><b id="kpiHoney">&mdash;</b></div>
+        <div class="foot-actions"><button class="btn-o" onclick="fetchLiveState()">&#8635;&nbsp; Refresh data</button><span></span></div>
+      </div>
+      <div>
+        <h2 class="sec">Session status</h2>
+        <div class="rule"></div>
+        <div class="ctl"><span>Script online</span><div class="tgl" id="tglOnline"></div></div>
+        <div class="ctl"><span>Farming</span><div class="tgl" id="tglRun"></div></div>
+        <div class="ctl"><span>Task</span><em id="rowTask">&mdash;</em></div>
+        <div class="ctl"><span>Field</span><em id="rowField">&mdash;</em></div>
+        <div class="ctl"><span>Backpack</span><div class="barwrap"><i id="bagBar" style="width:0%"></i></div><em id="rowBag">&mdash;</em></div>
+        <div class="ctl"><span>FPS</span><em id="rowFps">&mdash;</em></div>
+        <div class="foot-actions"><span></span><button class="btn-o" onclick="go('apikey')">&#9211;&nbsp; Dashboard key</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="hdr-ic"><span style="color:#60a5fa">&#9670;</span> Amulets</span><span class="sub">Current equipped amulets & stats</span></h3>
+      <div id="amuletsWrap"><div class="empty">Waiting for your amulets.</div></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="hdr-ic"><span style="color:#f59e0b">&#9711;</span> Blender</span><span class="sub">Active craft</span></h3>
+      <div id="blenderWrap"><div class="empty">Waiting for blender data.</div></div>
+    </div>
+
+    <div class="card" id="plantersCard" style="display:none">
+      <h3>Planters</h3>
+      <div class="planter-grid" id="plantersWrap"></div>
+    </div>
+
+    <div class="card">
+      <h3>Guiding Star Probabilities</h3>
+      <div id="gsWrap"><div class="empty">Waiting for Guiding Star data.</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Logs</h3>
+      <table><thead><tr><th style="width:100px">Time</th><th>Message</th></tr></thead><tbody id="logBody"><tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <section class="page" id="page-account" hidden>
+    <div class="card">
+      <h3><span class="hdr-ic">Account Details</span><span class="sub" id="acctDetailsSub">Waiting for live sync</span></h3>
+      <div class="acct-stats-grid" id="acctSummaryGrid">
+        <div class="acct-stat-box"><div class="lbl">Username</div><div class="val" id="adUser">&mdash;</div></div>
+        <div class="acct-stat-box"><div class="lbl">Current Honey</div><div class="val" id="adHoney">&mdash;</div></div>
+        <div class="acct-stat-box"><div class="lbl">Honey / Hour</div><div class="val" id="adHph">&mdash;</div></div>
+        <div class="acct-stat-box"><div class="lbl">Uptime</div><div class="val" id="adUptime">&mdash;</div></div>
+        <div class="acct-stat-box"><div class="lbl">Field</div><div class="val" style="font-size:16px" id="adField">&mdash;</div></div>
+        <div class="acct-stat-box"><div class="lbl">Task</div><div class="val" style="font-size:16px" id="adTask">&mdash;</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="hdr-ic"><span style="color:#60a5fa">&#9670;</span> Amulets</span><span class="sub">Equipped amulets & live stats</span></h3>
+      <div id="acctAmuletsWrap"><div class="empty">Waiting for your amulets.</div></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="hdr-ic"><span style="color:#f59e0b">&#9711;</span> Blender</span><span class="sub">Current blender crafting</span></h3>
+      <div id="acctBlenderWrap"><div class="empty">Waiting for blender data.</div></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-graphs" hidden>
+    <div class="card">
+      <h3>Graphs <span class="sub">Live NIRO-X telemetry · last hour</span></h3>
+      <img id="natroCard" alt="Graphs" hidden style="width:100%;display:block;border-radius:14px">
+      <div id="natroEmpty" class="empty">Connect your Dashboard Key to see graphs.</div>
+      <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
+    </div>
+    <div class="card">
+      <h3>Hive Balloon</h3>
+      <div id="balloonWrap"><div class="empty">Waiting for balloon data.</div></div>
+    </div>
+    <div class="card">
+      <h3>Nectars</h3>
+      <div class="nectars" id="nectarWrap"><div class="empty" style="grid-column:1/-1">Waiting for nectar levels.</div></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-hive" hidden>
+    <div class="hive-shell">
+      <div class="hive-head">
+        <div><h2>Hive Layout</h2><p id="hiveMeta">Current hive composition</p></div>
+        <div class="hive-head-btns">
+          <button class="hbtn" id="hiveShareBtn" onclick="shareHive()">Share</button>
+          <button class="hbtn hbtn-x" onclick="go('home')" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="hive-layout">
+        <div class="hive-board" id="hiveGridWrap"><div class="empty">Connect your Dashboard Key to load your live hive.</div></div>
+        <aside class="hive-side">
+          <div class="hive-side-title">Hive Composition</div>
+          <div class="hive-comp" id="hiveComposition"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-bond" hidden>
+    <div class="card">
+      <h3>Bond Calculator <span class="sub" id="bondHiveMeta">Whole-hive leveling plan · synced live from your hive</span></h3>
+      <div class="form-row">
+        <div><label>Load Hive From</label><select id="bondSource" onchange="calcBond()"><option value="live">Live synced hive</option><option value="manual">Manual plan (no hive data)</option></select></div>
+        <div><label>Target Hive Level (all bees)</label><input type="number" id="bondTargetLevel" min="2" max="24" value="18" oninput="calcBond()"></div>
+        <div><label>Treats You Have (auto from inventory)</label><input type="number" id="bondTreatsHave" min="0" value="0" oninput="calcBond()"></div>
+        <div><label>Honey Per Treat (enter the in-game price)</label><input type="number" id="bondTreatPrice" min="0" placeholder="Not set" oninput="calcBond()"></div>
+      <div><label>Custom Bond Bonus (%)</label><input type="number" id="bondCustomBonus" min="0" max="500" value="0" oninput="calcBond()"></div>
+      </div>
+      <div class="form-row" id="bondManualRow" style="display:none">
+        <div><label>Manual bees at Level 1</label><input type="number" id="bondManualBees" min="1" max="50" value="40" oninput="calcBond()"></div>
+      </div>
+      <div class="bond-box" id="bondBuffBox">
+        <div class="bond-buff"><span>Treat Value</span><b id="bondTreatValue">10.0</b></div>
+        <div class="bond-buff"><span>Gifted Puppy</span><b id="bondPuppyState" class="off">✕ Inactive</b></div>
+        <div class="bond-buff"><span>Moon Amulet</span><b id="bondMoonState" class="off">✕ Inactive</b></div>
+        <div class="bond-buff"><span>Reindeer Antlers</span><b id="bondReindeerState" class="off">✕ Inactive</b></div>
+      </div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 12px"><h4 style="margin:0;font-size:19px">Hive Leveling Plan</h4><span id="bondPlanMeta" style="color:var(--mu);font-size:12px"></span></div>
+      <div id="bondOut"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-recipe" hidden>
+    <div class="card">
+      <h3>Recipe Calculator <span class="sub">Missing ingredients only</span></h3>
+      <div class="form-row">
+        <div><label>Item to Craft</label><select id="recSelect" onchange="buildRecipeInputs()"></select></div>
+        <div><label>Quantity</label><input type="number" id="recQty" min="1" max="500" value="1" oninput="calcRecipe()"></div>
+      </div>
+      <div id="recSelectedPreview" style="display:flex;align-items:center;gap:10px;margin-bottom:10px"></div>
+      <div class="form-row" id="recOwnedWrap"></div>
+      <div class="result-box" id="recOut"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-ticket" hidden>
+    <div class="card">
+      <h3>Ticket Shop Calculator <span class="sync-pill" id="tkSyncBadge">Manual value</span></h3>
+      <div class="form-row">
+        <div><label>Current Single Ticket Cost (Honey)</label><input type="number" id="tkCost" min="100000" step="100000" value="100000" oninput="tkManual=true;updateTicketBadge();calcTickets()"></div>
+        <div><label>Tickets to Buy (1–15,000)</label><input type="number" id="tkAmt" min="1" max="15000" value="500" oninput="calcTickets()"></div>
+      </div>
+      <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="chip" onclick="useAccountTicketCost()">Use Account Cost</button>
+      </div>
+      <div class="result-box" id="tkOut"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-remote" hidden>
+    <div class="card">
+      <h3><span class="hdr-ic">Remote Script Control</span><span class="rm-pill" id="rmPill"><i></i><span id="rmStatus">Waiting for your script</span></span></h3>
+      <div class="rm-top">
+        <div class="rm-search-wrap">
+          <input id="rmSearch" type="search" placeholder="Search any setting, toggle, or field..." aria-label="Search settings">
+          <button class="chip" onclick="document.getElementById('rmSearch').value='';window.__rmRender&&window.__rmRender()">Clear</button>
+        </div>
+        <button class="chip" onclick="window.__rmRefresh&&window.__rmRefresh()">&#8635; Refresh Controls</button>
+      </div>
+      <div id="rmTabs"></div>
+      <div id="rmMsg" aria-live="polite"></div>
+    </div>
+    <div id="rmBody"></div>
+  </section>
+
+  <section class="page" id="page-apikey" hidden>
+    <div class="card">
+      <h3>Dashboard Key</h3>
+      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>NIRO-X</b> script to link your stats, hive, amulets, blender, ticket shop, and remote control.</p>
+      <label>Your Dashboard Key</label>
+      <div class="key-box">
+        <input type="password" id="apiKeyInput" readonly placeholder="Click Generate Dashboard Key">
+        <button class="chip" onclick="toggleKeyVis()">Show / Hide</button>
+        <button class="chip" onclick="copyKey()">Copy</button>
+        <button class="chip prim" onclick="generateDashboardKey()">Generate Dashboard Key</button>
+      </div>
+      <div id="keyStatus" style="font-size:11.5px;color:var(--gn);margin-top:8px;min-height:16px"></div>
+      <ol class="steps">
+        <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
+        <li>Open <b>NIRO-X</b> in-game and go to the <b>Dashboard</b> tab.</li>
+        <li>Paste the key into <b>Dashboard Key</b> — it syncs live every second.</li>
+      </ol>
+      <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
+const LOGO_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -78 148 148">` +
+  `` +
+  `<path fill="#ffffff" d="${STAR_D}"/></svg>`
+);
+document.querySelector('link[rel="icon"]').href = LOGO_URI;
+
+const TABBY_FACE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
+  `<rect x="33" y="-6" width="11" height="31" rx="5.5" fill="#9ca3af"/>` +
+  `<rect x="58" y="-6" width="12" height="36" rx="6" fill="#9ca3af"/>` +
+  `<rect x="84" y="-6" width="11" height="31" rx="5.5" fill="#9ca3af"/>` +
+  `<path d="M24 44 C35 37 49 41 53 49 C50 58 37 60 25 57 C21 54 21 47 24 44 Z" fill="#ffffff"/>` +
+  `<path d="M104 44 C93 37 79 41 75 49 C78 58 91 60 103 57 C107 54 107 47 104 44 Z" fill="#ffffff"/>` +
+  `<path d="M-2 60 L44 68" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M-2 77 L44 74" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M130 60 L84 68" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M130 77 L84 74" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round"/>` +
+  `<path d="M55 68 Q64 73 73 68 Q68 74 64 78 Q60 74 55 68 Z" fill="#ffffff"/>` +
+  `<path d="M64 77 L64 85" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>` +
+  `<path d="M47 84 C50 93 60 93 64 85 C68 93 78 93 81 84" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `</svg>`
+);
+
+const NIROX_THEMES = [
+  { name:"Sable", am:"#6c72ff", am2:"#4f55e8", vi:"#8b5cf6", bg0:"#0c0c1b", c1:"#14142b", c2:"#1b1b38", c3:"#232347", bd:"#323363", pn:"#101024", ln:"#6c72ff", tx:"#f0f2ff", mu:"#8c8eb2", rd:"#ff5d6c", gn:"#5ce6a0" },
+  { name:"Honey", am:"#ffc23d", am2:"#ff8a1f", vi:"#9b5cff", bg0:"#0a0710", c1:"#1a1330", c2:"#241b3a", c3:"#2a2140", bd:"#3a2a55", pn:"#161022", ln:"#ffbe46", tx:"#f7efe0", mu:"#9a8fae", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Frost", am:"#4de3ff", am2:"#2b7bff", vi:"#7c8cff", bg0:"#060b14", c1:"#0f1a2e", c2:"#16253f", c3:"#1d3050", bd:"#2a4470", pn:"#0a1222", ln:"#4de3ff", tx:"#eef6ff", mu:"#8fa3bf", rd:"#ff5d6c", gn:"#6dffb0" },
+  { name:"Dark", am:"#f4f4f5", am2:"#b9b9bf", vi:"#b9b9bf", bg0:"#0a0a0b", c1:"#111112", c2:"#171718", c3:"#1f1f21", bd:"#262629", pn:"#0e0e0f", ln:"#34343a", tx:"#f4f4f5", mu:"#8d8d95", rd:"#ff5d6c", gn:"#6dffb0", bb:"#ececef", bi:"#0b0b0c", hi:"#ffffff", ac:"#d9d9dd", s1:"#ffffff", s2:"#9c9ca4", s3:"#4a4a50" },
+  { name:"White", am:"#1b1f27", am2:"#4a5260", vi:"#4a5260", bg0:"#eef0f5", c1:"#f1f3f8", c2:"#e8ebf2", c3:"#dfe3ec", bd:"#d3d8e2", pn:"#ffffff", ln:"#bfc6d4", tx:"#14161a", mu:"#6b7280", rd:"#e11d48", gn:"#16a34a", bb:"#1b1f27", bi:"#ffffff", hi:"#0b0d11", ac:"#1b1f27", s1:"#6b7587", s2:"#1a1d24", s3:"#0b0d11" },
+  { name:"Midnight", am:"#a9c8ff", am2:"#6f9cf0", vi:"#8aa4ff", bg0:"#0c1631", c1:"#12204a", c2:"#172a5a", c3:"#1e3570", bd:"#2b4688", pn:"#101c40", ln:"#3a5aa8", tx:"#eaf1ff", mu:"#93a8d4", rd:"#ff6b81", gn:"#6dffb0", bb:"#a9c8ff", bi:"#0b1a3a", hi:"#ffffff", ac:"#a9c8ff", s1:"#f4f9ff", s2:"#7ea6e6", s3:"#3b5f9e" },
+  { name:"Sand", am:"#8a4b24", am2:"#b8743a", vi:"#b8743a", bg0:"#efe1c6", c1:"#f3e7cf", c2:"#ecdcbd", c3:"#e4d0aa", bd:"#d6bf94", pn:"#f8efdd", ln:"#c9ae7e", tx:"#3a2a1a", mu:"#8a7355", rd:"#c2410c", gn:"#2f8f4e", bb:"#7a4420", bi:"#fff7ec", hi:"#2a1b0e", ac:"#7a4420", s1:"#f0c79a", s2:"#9a5a2c", s3:"#5e3216" },
+  { name:"Pine", am:"#9be8c1", am2:"#58b98f", vi:"#58b98f", bg0:"#0c211a", c1:"#112c22", c2:"#16382b", c3:"#1d4636", bd:"#25584a", pn:"#0f261e", ln:"#2f6d5a", tx:"#e8fff3", mu:"#8fc0a8", rd:"#ff7a8a", gn:"#9be8c1", bb:"#9be8c1", bi:"#0b2a1e", hi:"#ffffff", ac:"#9be8c1", s1:"#f0fff6", s2:"#58b98f", s3:"#2a7a5b" },
+];
+let activeTheme = NIROX_THEMES.find(x => x.name === "Dark");
+let bgMode = "hex";
+function applyThemeObj(th) {
+  if (!th || typeof th !== "object") return;
+  const base = { ...activeTheme, ...th };
+  const dv = { bb: base.am, bi: base.bg0, hi: base.tx, ac: base.am, s1: base.tx, s2: base.am, s3: base.bd };
+  Object.keys(dv).forEach(k => { if (!(k in th)) base[k] = dv[k]; });
+  activeTheme = base;
+  const r = document.documentElement.style;
+  ["bg0","pn","c1","c2","c3","bd","am","am2","vi","ln","tx","mu","rd","gn","bb","bi","hi","ac","s1","s2","s3"].forEach(k => {
+    if (activeTheme[k]) r.setProperty("--" + k, activeTheme[k]);
+  });
+  drawCharts();
+}
+function setBgMode(mode) { bgMode = mode || "hex"; }
+
+const bgCv = document.getElementById("bgCanvas"), bgCtx = bgCv.getContext("2d");
+const stars = Array.from({ length: 75 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.4, sp: 0.008 + Math.random() * 0.02, ph: Math.random() * Math.PI * 2 }));
+function hexToRgb(hex) {
+  const h = (hex || "#ffc23d").replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function drawHexCell(cx, cy, rad) {
+  bgCtx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i, x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+    if (i === 0) bgCtx.moveTo(x, y); else bgCtx.lineTo(x, y);
+  }
+  bgCtx.closePath();
+}
+const bgPokes = [];
+function bgPoke(x, y) { bgPokes.push({ x, y, t: performance.now() }); if (bgPokes.length > 12) bgPokes.shift(); }
+function bgGlowAt(x, y, now) {
+  let g = 0;
+  for (const p of bgPokes) {
+    const age = (now - p.t) / 1000;
+    if (age < 0 || age > 1.2) continue;
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d < 150) g += (1 - d / 150) * (1 - age / 1.2);
+  }
+  return Math.min(1, g);
+}
+window.addEventListener("pointerdown", e => bgPoke(e.clientX, e.clientY), { passive: true });
+let bgLastDrag = 0;
+window.addEventListener("pointermove", e => {
+  if (!(e.buttons & 1)) return;
+  const now = performance.now();
+  if (now - bgLastDrag < 50) return;
+  bgLastDrag = now; bgPoke(e.clientX, e.clientY);
+}, { passive: true });
+function renderBg(ts) {
+  const t = ts * 0.001, w = bgCv.width = window.innerWidth, h = bgCv.height = window.innerHeight;
+  bgCtx.clearRect(0, 0, w, h);
+  const [lr, lg, lb] = hexToRgb(activeTheme.ln || activeTheme.am);
+  const [ar, ag, ab] = hexToRgb(activeTheme.am);
+  const [vr, vg, vb] = hexToRgb(activeTheme.vi || activeTheme.am2);
+  if (bgMode === "hex" || bgMode === "hex_pulse") {
+    const rad = 28, dx = rad * 1.5, dy = rad * Math.sqrt(3);
+    const cols = Math.ceil(w / dx) + 2, rows = Math.ceil(h / dy) + 2;
+    bgCtx.lineWidth = 1;
+    for (let c = -1; c < cols; c++) for (let r = -1; r < rows; r++) {
+      const cx = c * dx, cy = r * dy + (c % 2 ? dy / 2 : 0);
+      let alpha = bgMode === "hex"
+        ? 0.03 + Math.pow(Math.max(0, Math.sin((cx + cy) * 0.009 - t * 1.55)), 2.4) * 0.24
+        : 0.03 + Math.pow((Math.sin(t * 1.4 + ((Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1) * Math.PI * 2) + 1) * 0.5, 2.2) * 0.22;
+      drawHexCell(cx, cy, rad - 1);
+      bgCtx.strokeStyle = `rgba(${lr},${lg},${lb},${Math.min(1, alpha * (1 + 0.12 * bgGlowAt(cx, cy, ts))).toFixed(3)})`;
+      bgCtx.stroke();
+    }
+  } else if (bgMode === "aurora") {
+    const g1 = bgCtx.createRadialGradient(w * (0.28 + Math.sin(t * 0.35) * 0.12), h * 0.3, 40, w * 0.35, h * 0.35, Math.max(w, h) * 0.6);
+    g1.addColorStop(0, `rgba(${ar},${ag},${ab},0.20)`); g1.addColorStop(1, "rgba(0,0,0,0)"); bgCtx.fillStyle = g1; bgCtx.fillRect(0, 0, w, h);
+    const g2 = bgCtx.createRadialGradient(w * (0.72 + Math.cos(t * 0.28) * 0.12), h * 0.68, 40, w * 0.7, h * 0.65, Math.max(w, h) * 0.55);
+    g2.addColorStop(0, `rgba(${vr},${vg},${vb},0.20)`); g2.addColorStop(1, "rgba(0,0,0,0)"); bgCtx.fillStyle = g2; bgCtx.fillRect(0, 0, w, h);
+  } else if (bgMode === "grid") {
+    const step = 42, off = (t * 12) % step;
+    bgCtx.strokeStyle = `rgba(${lr},${lg},${lb},0.10)`; bgCtx.lineWidth = 1;
+    for (let x = -step; x < w + step; x += step) { bgCtx.beginPath(); bgCtx.moveTo(x + off, 0); bgCtx.lineTo(x + off, h); bgCtx.stroke(); }
+    for (let y = -step; y < h + step; y += step) { bgCtx.beginPath(); bgCtx.moveTo(0, y + off); bgCtx.lineTo(w, y + off); bgCtx.stroke(); }
+  } else if (bgMode === "stars") {
+    stars.forEach(s => {
+      const tw = 0.25 + ((Math.sin(t * 2.1 + s.ph) + 1) * 0.5) * 0.7;
+      bgCtx.fillStyle = `rgba(${ar},${ag},${ab},${tw.toFixed(3)})`;
+      bgCtx.beginPath(); bgCtx.arc(s.x * w, ((s.y + t * s.sp) % 1) * h, s.r, 0, Math.PI * 2); bgCtx.fill();
+    });
+  }
+  requestAnimationFrame(renderBg);
+}
+requestAnimationFrame(renderBg);
+
+const BOND_REQ = {
+  1:10, 2:40, 3:200, 4:750, 5:4000, 6:15000, 7:60000, 8:270000, 9:450000,
+  10:1.2e6, 11:2e6, 12:4e6, 13:7e6, 14:15e6, 15:120e6, 16:450e6, 17:1.9e9,
+  18:7.5e9, 19:15e9, 20:475e9, 21:4.5e12, 22:95e12, 23:500e12, 24:9.5e15
+};
+const RECIPES = {
+  "Petal Wand": { Honey: 1.5e9, "Star Jelly": 10, Glitter: 25, Enzymes: 75, "Spirit Petal": 1 },
+  "Petal Belt": { Honey: 15e9, "Star Jelly": 25, Glitter: 50, Glue: 100, "Spirit Petal": 1 },
+  "Coconut Canister": { Honey: 25e9, "Tropical Drink": 150, Coconut: 250, "Red Extract": 150, "Blue Extract": 150, "Refreshing Vial": 2 },
+  "Coconut Clogs": { Honey: 10e9, "Tropical Drink": 50, Coconut: 150, Oil: 100, Glue: 100 },
+  "Diamond Mask": { Honey: 5e9, "Blue Extract": 250, Oil: 150, Glitter: 100, "Diamond Egg": 5 },
+  "Demon Mask": { Honey: 5e9, "Red Extract": 250, Stinger: 500, Enzymes: 150, Glue: 100 },
+  "Gummy Mask": { Honey: 5e9, Glue: 250, Enzymes: 100, Oil: 100, Glitter: 100 },
+  "Gummy Boots": { Honey: 100e9, Glue: 500, Glitter: 250, "Red Extract": 250, "Blue Extract": 250 },
+  "Tide Popper": { Honey: 2.5e12, "Blue Extract": 1500, Stinger: 150, "Tropical Drink": 150, "Swirled Wax": 75, "Super Smoothie": 50 },
+  "Dark Scythe": { Honey: 2.5e12, "Red Extract": 1500, Stinger: 150, "Hard Wax": 100, "Caustic Wax": 50, "Super Smoothie": 50 },
+  "Gummyballer": { Honey: 10e12, Glue: 1500, Gumdrops: 2000, "Caustic Wax": 50, "Super Smoothie": 50, Turpentine: 5 },
+  "Turpentine": { "Super Smoothie": 10, "Caustic Wax": 10, "Star Jelly": 100, Honeysuckle: 1000 },
+  "Super Smoothie": { "Neonberry": 3, "Star Jelly": 3, "Purple Potion": 3, "Tropical Drink": 6 },
+  "Purple Potion": { "Neonberry": 3, "Red Extract": 3, "Blue Extract": 3, Glue: 3 },
+  "Swirled Wax": { "Hard Wax": 3, "Soft Wax": 9, "Purple Potion": 6, "Royal Jelly": 3333 },
+  "Caustic Wax": { "Hard Wax": 5, Enzymes: 5, "Neonberry": 25, "Royal Jelly": 5252 },
+  "Glitter": { "Moon Charm": 25, "Magic Bean": 1 },
+};
+const TIER_COLORS = { Supreme:"#38bdf8", Diamond:"#67e8f9", Gold:"#fbbf24", Silver:"#cbd5e1", Bronze:"#d97706", Moon:"#fde047", "King Beetle":"#34d399", "Stick Bug":"#a3a3a3" };
+const NECTAR_COLORS = { Comforting:"#38bdf8", Motivating:"#c084fc", Satisfying:"#f472b6", Refreshing:"#4ade80", Invigorating:"#fb7185" };
+
+const IMG_CACHE_KEY = "n1ro_img_cache_v1", KEY_STORAGE = "n1ro_dashboard_key";
+const imgCache = (() => { try { return JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); } catch { return {}; } })();
+const inFlightImg = new Map(), wikiNeg = new Set();
+function saveImgCache() { try { localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); } catch {} }
+function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); }
+function extractAssetId(val) { const m = String(val || "").match(/rbxassetid:\/\/(\d+)/i) || String(val || "").match(/^(\d{5,})$/); return m ? m[1] : null; }
+function normalizeWikiTitle(name) {
+  const n = String(name || "").trim(), l = n.toLowerCase();
+  if (l.includes("star amulet")) return "Star Amulet";
+  if (l.includes("ant amulet")) return "Ant Amulet";
+  if (l.includes("moon amulet")) return "Moon Amulet";
+  if (l.includes("king beetle")) return "King Beetle Amulet";
+  if (l.includes("stick bug") || l.includes("stick amulet")) return "Stick Bug Amulet";
+  if (l.includes("shell amulet") || l.includes("snail amulet")) return "Shell Amulet";
+  if (l.includes("cog amulet")) return "Cog Amulet";
+  if (l === "com" || l === "comforting") return "Comforting Nectar";
+  if (l === "mot" || l === "motivating") return "Motivating Nectar";
+  if (l === "sat" || l === "satisfying") return "Satisfying Nectar";
+  if (l === "ref" || l === "refreshing") return "Refreshing Nectar";
+  if (l === "inv" || l === "invigorating") return "Invigorating Nectar";
+  return n;
+}
+function wikiScore(pageTitle, title) {
+  const norm = s => String(s || "").toLowerCase().replace(/\.[a-z0-9]+$/i, "").replace(/[^a-z0-9]/g, "");
+  const target = norm(title), n = norm(pageTitle);
+  if (!target || !n) return -1;
+  if (n === target) return 100;
+  if (n === target + "icon" || n === target + "bee" || n === target + "token") return 92;
+  if (n.startsWith(target) && n.length <= target.length + 10) return 70;
+  if (n.includes(target) && !/stamp|hivesticker|outline|profile|design|meme|generator/.test(n)) return 35;
+  return -1;
+}
+const WIKI_VARIANTS = [[".png", 100], [" Icon.png", 95], [" Item.png", 90], [" Bee.png", 85], [" Token.png", 80]];
+function wikiPageUrl(page) {
+  const t = String(page?.title || "");
+  if (!/\.(png|jpe?g|webp|gif)$/i.test(t) || /hivesticker|stamp|outline|builder|shop|meme|generator|discord|profile/i.test(t)) return null;
+  const info = (page.imageinfo || [])[0];
+  return info?.thumburl || info?.url || null;
+}
+async function fetchWikiImage(title) {
+  if (!title) return null;
+  const key = "wiki:" + title.toLowerCase();
+  if (imgCache[key]) return imgCache[key];
+  if (wikiNeg.has(key)) return null;
+  if (inFlightImg.has(key)) return inFlightImg.get(key);
+  const p = (async () => {
+    try {
+      const exactTitles = WIKI_VARIANTS.map(v => "File:" + title + v[0]).join("|");
+      const exData = await (await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=imageinfo&iiprop=url&iiurlwidth=320&titles=${encodeURIComponent(exactTitles)}&format=json&origin=*`)).json();
+      let best = null, bestScore = -1;
+      for (const page of Object.values(exData?.query?.pages || {})) {
+        const t = String(page.title || "").replace(/^File:/i, "").toLowerCase();
+        for (const [suffix, score] of WIKI_VARIANTS) {
+          if (t === (title + suffix).toLowerCase() && score > bestScore && wikiPageUrl(page)) { best = page; bestScore = score; }
+        }
+      }
+      let url = best ? wikiPageUrl(best) : null;
+      if (!url) {
+        const data = await (await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(title)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*`)).json();
+        best = null; bestScore = -1;
+        for (const page of Object.values(data?.query?.pages || {})) {
+          const u = wikiPageUrl(page); if (!u) continue;
+          const sc = wikiScore(String(page.title || "").replace(/^File:/i, ""), title);
+          if (sc > bestScore) { bestScore = sc; best = page; }
+        }
+        url = bestScore >= 35 && best ? wikiPageUrl(best) : null;
+      }
+      if (!url) {
+        const d2 = await (await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=pageimages&pithumbsize=320&titles=${encodeURIComponent(title)}&format=json&origin=*`)).json();
+        url = Object.values(d2?.query?.pages || {})[0]?.thumbnail?.source || null;
+      }
+      if (url) { imgCache[key] = url; saveImgCache(); return url; }
+      wikiNeg.add(key); return null;
+    } catch { wikiNeg.add(key); return null; }
+    finally { inFlightImg.delete(key); }
+  })();
+  inFlightImg.set(key, p); return p;
+}
+function natroIconKey(n) { return String(n || "").replace(/[^A-Za-z0-9]/g, ""); }
+const ICON_KINDS = new Set(["planter","nectar","field","item","buff","amulet","bee","natro","auto"]);
+function attachImg(imgEl, opts = {}) {
+  const name = String(opts.name || opts.fallbackTitle || "").trim();
+  const kind = ICON_KINDS.has(String(opts.kind || "").toLowerCase()) ? String(opts.kind).toLowerCase() : "auto";
+  const clean = natroIconKey(name), queue = [];
+  const natro = (n, k) => `/assets/natro/${encodeURIComponent(natroIconKey(n))}.png?kind=${encodeURIComponent(k)}`;
+  if (opts.url && /^https?:\/\//i.test(opts.url)) queue.push(opts.url);
+  const aid = extractAssetId(opts.assetId || opts.url);
+  if (aid) queue.push(`/api/rblx-thumb?id=${aid}`);
+  if (location.protocol !== "file:" && clean) {
+    if (kind === "nectar") queue.push(natro(name.replace(/\s*Nectar$/i, "") + " Nectar", "nectar"), natro(name, "nectar"));
+    else if (kind === "field") queue.push(`/assets/fields/${encodeURIComponent(String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}.png`);
+    else if (kind === "planter" || kind === "buff" || kind === "item" || kind === "natro") queue.push(natro(name, kind));
+  }
+  imgEl.alt = name;
+  let triedWiki = false;
+  const fallback = () => {
+    imgEl.onerror = null; imgEl.style.display = "none";
+    const parent = imgEl.parentElement;
+    if (parent && !parent.querySelector(".img-fallback")) {
+      const badge = document.createElement("span");
+      badge.className = "img-fallback";
+      badge.textContent = String(name || "?").replace(/\s*(Bee|Amulet)$/i, "").split(/\s+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase() || "•";
+      badge.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--mu);font-size:11px;font-weight:900";
+      parent.appendChild(badge);
+    }
+  };
+  const tryWiki = async () => {
+    if (triedWiki) { fallback(); return; }
+    triedWiki = true;
+    const w = await fetchWikiImage(normalizeWikiTitle(opts.fallbackTitle || name));
+    if (w) { imgEl.onerror = nextSrc; imgEl.style.display = ""; imgEl.src = w; } else nextSrc();
+  };
+  const nextSrc = () => {
+    if (queue.length) { imgEl.onerror = nextSrc; imgEl.style.display = ""; imgEl.src = queue.shift(); }
+    else if (!triedWiki) tryWiki();
+    else fallback();
+  };
+  // Items: the wiki art is tried first; the Roblox asset thumbnail (a tile with a background) is only a fallback.
+  if (kind === "item" || kind === "auto") tryWiki(); else nextSrc();
+}
+
+function fmt(n) {
+  n = Number(n) || 0;
+  const a = Math.abs(n), s = n < 0 ? "-" : "";
+  if (a >= 1e18) return s + (a/1e18).toFixed(3) + "Qn";
+  if (a >= 1e15) return s + (a/1e15).toFixed(3) + "Qd";
+  if (a >= 1e12) return s + (a/1e12).toFixed(3) + "T";
+  if (a >= 1e9) return s + (a/1e9).toFixed(2) + "B";
+  if (a >= 1e6) return s + (a/1e6).toFixed(2) + "M";
+  if (a >= 1e3) return s + (a/1e3).toFixed(1) + "K";
+  return s + Math.round(a).toLocaleString();
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  return [Math.floor(sec/3600), Math.floor((sec%3600)/60), sec%60].map(v => String(v).padStart(2,"0")).join(":");
+}
+function fmtDurShort(sec) {
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m left`;
+  if (m > 0) return `${m}m left`;
+  return `${sec}s left`;
+}
+function splitUnit(n) {
+  const m = String(fmt(n)).match(/^(-?[\d.,]+)\s*([A-Za-z]*)$/);
+  if (!m) return String(fmt(n));
+  let num = m[1]; if (num.includes('.')) num = num.replace(/0+$/, '').replace(/\.$/, '');
+  return `${num}${m[2] ? `<small>${m[2]}</small>` : ""}`;
+}
+const tip = document.getElementById("tip");
+function bindTip(el, title, lines) {
+  el.onmouseenter = e => {
+    tip.innerHTML = `<strong>${title}</strong>` + (lines || []).map(l => `<div class="stat">${l}</div>`).join("");
+    tip.style.display = "block";
+    tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + "px";
+    tip.style.top = Math.min(window.innerHeight - 140, e.clientY + 14) + "px";
+  };
+  el.onmousemove = e => {
+    tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + "px";
+    tip.style.top = Math.min(window.innerHeight - 140, e.clientY + 14) + "px";
+  };
+  el.onmouseleave = () => { tip.style.display = "none"; };
+}
+function go(id, btn) {
+  document.querySelectorAll(".page").forEach(p => { p.classList.remove("active"); p.hidden = true; });
+  const pg = document.getElementById("page-" + id);
+  if (!pg) return;
+  pg.hidden = false; pg.classList.add("active");
+  const names = { home:"Home", session:"Session", account:"Account Details", graphs:"Macro Graphs", hive:"Hive Layout", remote:"Remote", bond:"Bond Calculator", recipe:"Recipe Calculator", ticket:"Ticket Shop", apikey:"Dashboard Key" };
+  document.getElementById("pmLabel").textContent = names[id] || id;
+  document.getElementById("pageTitle").textContent = names[id] || id;
+  document.getElementById("pmList").classList.remove("open");
+  document.querySelectorAll(".pm-list .nav-btn").forEach(b => b.classList.toggle("active", (b.getAttribute("onclick") || "").includes("'" + id + "'")));
+  if (id === "graphs") drawCharts();
+}
+function toggleMenu(e) { e && e.stopPropagation(); document.getElementById("pmList").classList.toggle("open"); }
+document.addEventListener("click", () => document.getElementById("pmList").classList.remove("open"));
+
+let currentState = null, tkManual = false;
+const ownedState = {};
+
+function updateTicketBadge() {
+  const badge = document.getElementById("tkSyncBadge");
+  if (!badge) return;
+  if (!tkManual && currentState?.ticketCost > 0) {
+    badge.className = "sync-pill on";
+    badge.textContent = "Synced from account";
+  } else {
+    badge.className = "sync-pill";
+    badge.textContent = tkManual ? "Manual override" : "Waiting for account ticket cost";
+  }
+}
+function useAccountTicketCost() {
+  tkManual = false;
+  if (currentState?.ticketCost > 0) {
+    document.getElementById("tkCost").value = Math.round(currentState.ticketCost);
+  }
+  updateTicketBadge();
+  calcTickets();
+}
+
+function renderState(s) {
+  layoutHeroStrip();
+  currentState = s;
+  const hasKey = !!getApiKey();
+  const hasData = !!(s && (s.updatedAt || s.username || (s.hive && s.hive.length) || (s.amulets && s.amulets.length) || s.currentHoney > 0));
+  document.getElementById("runDot").classList.toggle("online", !!s?.online);
+  const banner = document.getElementById("syncBanner");
+  if (hasData) {
+    banner.innerHTML = `<span>${s.online ? "Connected" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
+  } else if (hasKey) {
+    banner.innerHTML = `<span>Key ready — paste it into <b>NIRO-X → Webhook → Dashboard Key</b>. Waiting for first sync.</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
+  } else {
+    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>NIRO-X → Webhook → Dashboard Key</b>.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
+  }
+  document.getElementById("acctName").textContent = s?.username || (hasKey ? "Waiting for Script" : "Not Connected");
+  document.getElementById("acctSub").textContent = hasData ? `${s.online ? "Online" : "Offline"}${s.updatedAt ? " · Updated " + new Date(s.updatedAt).toLocaleTimeString() : ""}` : "Generate a Dashboard Key and paste it into your script's Dashboard tab.";
+  const av = document.getElementById("acctAvatar");
+  if (s?.avatarUrl) { av.src = s.avatarUrl; av.style.display = "block"; }
+  else if (s?.userId) { av.src = `/api/rblx-thumb?type=avatar&id=${encodeURIComponent(s.userId)}`; av.style.display = "block"; }
+  else av.style.display = "none";
+
+  // Account Details summary
+  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setTxt("acctDetailsSub", hasData ? `${s.online ? "Online" : "Offline"}${s.updatedAt ? " · Updated " + new Date(s.updatedAt).toLocaleTimeString() : ""}` : "Waiting for live sync");
+  setTxt("adUser", hasData ? (s.username || "—") : "—");
+  setTxt("adHoney", hasData ? fmt(s.currentHoney) : "—");
+  setTxt("adHph", hasData ? fmt(s.honeyPerHour) + "/h" : "—");
+  setTxt("adUptime", hasData ? fmtTime(s.uptime) : "—");
+  setTxt("adField", hasData ? (s.field || "—") : "—");
+  setTxt("adTask", hasData ? (s.task || "—") : "—");
+
+  document.getElementById("kpiUptime").textContent = hasData ? fmtTime(s.uptime) : "—";
+  document.getElementById("kpiHoney").innerHTML = hasData ? splitUnit(s.currentHoney) : "—";
+  document.getElementById("sessHoney").innerHTML = hasData ? splitUnit(s.sessionHoney) : "&mdash;";
+  document.getElementById("honeyHr").innerHTML = hasData ? splitUnit(s.honeyPerHour) : "&mdash;";
+  document.getElementById("stTask").textContent = hasData ? (s.online ? (s.task || "Idle") : "Offline") : "Offline";
+  document.getElementById("stField").textContent = hasData ? (s.field || "-") : "No data yet";
+  document.getElementById("rowTask").textContent = hasData ? (s.task || "-") : "—";
+  document.getElementById("rowField").textContent = hasData ? (s.field || "-") : "—";
+  document.getElementById("rowFps").textContent = hasData && s.fps ? Math.round(s.fps) : "—";
+  const bagPct = hasData && s.capacity > 0 ? Math.min(100, Math.round(s.pollen / s.capacity * 100)) : 0;
+  document.getElementById("bagBar").style.width = bagPct + "%";
+  document.getElementById("rowBag").textContent = hasData && s.capacity > 0 ? bagPct + "%" : "—";
+  document.getElementById("tglOnline").classList.toggle("on", !!s?.online);
+  document.getElementById("tglRun").classList.toggle("on", !!s?.online && s?.running !== false);
+
+  renderAmulets(s?.amulets || []);
+  renderBlender(s?.blender || null);
+  renderPlanters(s?.planters || []);
+  renderGuidingStar(s?.guidingStar || []);
+  renderLogs(s?.logs || []);
+  renderNectars(s?.nectars || {});
+  renderBalloon(s?.balloon);
+  renderHive(s?.hive || []);
+  renderOverview(s, hasData);
+  drawCharts();
+
+  if (s?.inventory && typeof s.inventory === "object") {
+    Object.entries(s.inventory).forEach(([k, v]) => { if (typeof v === "number") ownedState[k] = v; });
+    buildRecipeInputs();
+  }
+  updateBondInputs(s);
+  calcBond();
+  const tkEl = document.getElementById("tkCost");
+  if (!tkManual && s?.ticketCost > 0 && document.activeElement !== tkEl) {
+    tkEl.value = Math.round(s.ticketCost);
+    calcTickets();
+  }
+  updateTicketBadge();
+}
+
+function parseAmuletStat(entry) {
+  if (entry && typeof entry === "object" && ("label" in entry || "name" in entry)) {
+    return [String(entry.label || entry.name || ""), String(entry.value ?? "")];
+  }
+  const s = String(entry || "");
+  const idx = s.indexOf(":");
+  if (idx > -1) return [s.slice(0, idx).trim(), s.slice(idx + 1).trim()];
+  return [s, ""];
+}
+
+function renderAmuletsInto(wrapId, amulets) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  if (!Array.isArray(amulets) || !amulets.length) {
+    wrap.innerHTML = `<div class="empty">Waiting for your amulets.</div>`;
+    return;
+  }
+  const grid = document.createElement("div");
+  grid.className = "amulets-grid";
+  amulets.forEach(am => {
+    const item = typeof am === "string" ? { name: am } : am;
+    const name = item.name || "Amulet";
+    const tier = item.tier || (name.split(" ")[0] in TIER_COLORS ? name.split(" ")[0] : (name.includes("King Beetle") ? "King Beetle" : name.includes("Stick Bug") ? "Stick Bug" : name.includes("Moon") ? "Moon" : ""));
+    const card = document.createElement("div");
+    card.className = "amulet-card";
+    card.style.setProperty("--ac-tier", TIER_COLORS[tier] || "var(--am)");
+
+    const head = document.createElement("div");
+    head.className = "amulet-head";
+    const ico = document.createElement("div");
+    ico.className = "amulet-ico";
+    const img = document.createElement("img");
+    attachImg(img, { name, kind: "amulet", assetId: item.assetId || item.iconId, url: item.iconUrl || item.image });
+    ico.appendChild(img);
+    const title = document.createElement("div");
+    title.className = "amulet-title";
+    title.textContent = name;
+    head.append(ico, title);
+    card.appendChild(head);
+
+    const stats = Array.isArray(item.stats) ? item.stats : [];
+    const passives = Array.isArray(item.passives) ? item.passives : (item.passive ? [item.passive] : []);
+    if (passives.length || stats.length) {
+      const body = document.createElement("div");
+      body.className = "amulet-body";
+      passives.forEach(p => {
+        const pd = document.createElement("div");
+        pd.className = "amulet-passive";
+        pd.textContent = "★ " + String(p);
+        body.appendChild(pd);
+      });
+      stats.forEach(st => {
+        const [lbl, val] = parseAmuletStat(st);
+        const row = document.createElement("div");
+        row.className = "amulet-stat";
+        const sp = document.createElement("span"); sp.textContent = lbl;
+        const b = document.createElement("b"); b.textContent = val;
+        row.append(sp, b);
+        body.appendChild(row);
+      });
+      card.appendChild(body);
+    }
+    grid.appendChild(card);
+  });
+  wrap.replaceChildren(grid);
+}
+function renderAmulets(amulets) {
+  renderAmuletsInto("amuletsWrap", amulets);
+  renderAmuletsInto("acctAmuletsWrap", amulets);
+}
+
+function renderBlenderInto(wrapId, bl) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  if (!bl || !bl.item) {
+    wrap.innerHTML = `<div class="empty">No active blender craft detected.</div>`;
+    return;
+  }
+  const done = Math.max(0, Number(bl.done) || 0);
+  const total = Math.max(1, Number(bl.total) || 1);
+  const pct = Math.min(100, Math.max(0, (done / total) * 100));
+  const timeText = bl.timeLeft ? String(bl.timeLeft) : (bl.timeLeftSec != null ? fmtDurShort(bl.timeLeftSec) : "");
+  const card = document.createElement("div");
+  card.className = "blender-card";
+  const ico = document.createElement("div");
+  ico.className = "blender-ico";
+  const img = document.createElement("img");
+  attachImg(img, { name: bl.item, kind: "item", assetId: bl.assetId, url: bl.iconUrl });
+  ico.appendChild(img);
+  const meta = document.createElement("div");
+  meta.className = "blender-meta";
+  meta.innerHTML =
+    `<div class="blender-top"><span class="blender-name"></span><span class="blender-pill">${done.toLocaleString()} / ${total.toLocaleString()}</span></div>` +
+    `<div class="blender-bar"><div style="width:${pct.toFixed(1)}%"></div></div>` +
+    (timeText ? `<div class="blender-time">&#128339; <span></span></div>` : "");
+  meta.querySelector(".blender-name").textContent = bl.item;
+  if (timeText) meta.querySelector(".blender-time span").textContent = timeText;
+  card.append(ico, meta);
+  wrap.replaceChildren(card);
+}
+function renderBlender(bl) {
+  renderBlenderInto("blenderWrap", bl);
+  renderBlenderInto("acctBlenderWrap", bl);
+}
+
+function renderPlanters(planters) {
+  const card = document.getElementById("plantersCard"), wrap = document.getElementById("plantersWrap");
+  card.style.display = "block";
+  if (!planters.length) { wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">No active planters detected.</div>`; return; }
+  wrap.innerHTML = "";
+  planters.forEach(p => {
+    const el = document.createElement("div"); el.className = "planter-card";
+    el.innerHTML = `<div class="planter-icons"><img class="main" alt="">${p.nectar ? `<img class="sub n-img" alt="">` : ""}${p.field ? `<img class="sub f-img" alt="">` : ""}</div><div class="mono" style="font-size:12.5px;font-weight:800;color:var(--am)">${Math.round(Number(p.pct)||0)}%</div>`;
+    attachImg(el.querySelector(".main"), { name: p.name || p.planter, kind: "planter", assetId: p.assetId, url: p.iconUrl });
+    if (p.nectar) attachImg(el.querySelector(".n-img"), { name: p.nectar + " Nectar", kind: "nectar" });
+    if (p.field) attachImg(el.querySelector(".f-img"), { name: p.field, kind: "field" });
+    bindTip(el, p.name || p.planter || "Planter", [p.field && `Field: ${p.field}`, p.nectar && `Nectar: ${p.nectar}`, `Growth: ${Math.round(Number(p.pct)||0)}%`].filter(Boolean));
+    wrap.appendChild(el);
+  });
+}
+function renderGuidingStar(gs) {
+  const wrap = document.getElementById("gsWrap");
+  if (!gs.length) { wrap.innerHTML = `<div class="empty">Waiting for Guiding Star data.</div>`; return; }
+  const grid = document.createElement("div"); grid.className = "gs-grid";
+  gs.forEach(entry => {
+    const c = document.createElement("div"); c.className = "gs-card";
+    const img = document.createElement("img"); attachImg(img, { name: entry.field, kind: "field", assetId: entry.assetId, url: entry.iconUrl });
+    const pct = document.createElement("div"); pct.className = "mono"; pct.style.cssText = "font-size:18px;font-weight:900;color:var(--am)"; pct.textContent = `${entry.pct}%`;
+    c.append(img, pct); bindTip(c, entry.field || "Field", [`Guiding Star Chance: ${entry.pct}%`]); grid.appendChild(c);
+  });
+  wrap.replaceChildren(grid);
+}
+function renderLogs(logs) {
+  const tb = document.getElementById("logBody");
+  if (!logs.length) { tb.innerHTML = `<tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>`; return; }
+  tb.innerHTML = logs.slice(-40).reverse().map(l => `<tr><td class="mono">${l.ts ? new Date(l.ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : (l.time || "")}</td><td>${typeof l === "string" ? l : (l.text || l.msg || l.message || "")}</td></tr>`).join("");
+}
+let balloonClock = null;
+function renderBalloon(b) {
+  const wrap = document.getElementById("balloonWrap"); if (!wrap) return;
+  if (!b || typeof b !== "object") { balloonClock = null; wrap.innerHTML = `<div class="empty">Waiting for balloon data.</div>`; return; }
+  balloonClock = { sec: Math.max(0, Number(b.blessingSeconds) || 0), at: Date.now() };
+  wrap.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>Balloon pollen</span><span class="mono" style="color:var(--am)">${b.owned ? fmt(b.pollen) : "No balloon"}</span></div>` +
+    `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-top:8px"><span>Balloon Blessing</span><span class="mono" id="balloonBless" style="color:var(--am)"></span></div>` +
+    `<div class="prog"><div id="balloonBlessBar" style="width:0%"></div></div>`;
+  tickBalloon();
+}
+function tickBalloon() {
+  const el = document.getElementById("balloonBless"), bar = document.getElementById("balloonBlessBar");
+  if (!el || !balloonClock) return;
+  const left = Math.max(0, balloonClock.sec - (Date.now() - balloonClock.at) / 1000);
+  el.textContent = left > 0 ? fmtTime(left) : "Inactive";
+  if (bar) bar.style.width = Math.min(100, (left / 3600) * 100).toFixed(1) + "%";
+}
+setInterval(tickBalloon, 1000);
+function renderNectars(nectars) {
+  const wrap = document.getElementById("nectarWrap"), entries = Object.entries(nectars || {});
+  if (!entries.length) { wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">Waiting for nectar levels.</div>`; return; }
+  wrap.innerHTML = "";
+  entries.forEach(([name, rawVal]) => {
+    const val = typeof rawVal === "object" ? Number(rawVal.pct) || 0 : Number(rawVal) || 0;
+    const pct = val > 100 ? Math.min(100, (val / 86400) * 100) : Math.max(0, Math.min(100, val));
+    const hrs = typeof rawVal === "object" && Number.isFinite(Number(rawVal.hours)) ? Number(rawVal.hours) : null;
+    const div = document.createElement("div"); div.className = "ring";
+    div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${Math.round(pct)}%</div>${hrs != null ? `<div style="font-size:10px;color:var(--mu)">${hrs.toFixed(1)}h left</div>` : ""}`;
+    attachImg(div.querySelector("img"), { name: name + " Nectar", kind: "nectar" });
+    bindTip(div, name + " Nectar", [`${Math.round(pct)}%`, hrs != null && `${hrs.toFixed(1)} hours left`].filter(Boolean));
+    wrap.appendChild(div);
+  });
+}
+
+const BEE_RARITY = {
+  "#a9782f": ["basic"],
+  "#dcdce4": ["bomber","brave","bumble","cool","hasty","looker","rad","rascal","stubborn"],
+  "#f2cd2b": ["bubble","bucko","commander","demo","exhausted","fire","frosty","honey","rage","riley","shocked"],
+  "#62f5e0": ["baby","carpenter","demon","diamond","lion","music","ninja","shy"],
+  "#bda4ff": ["buoyant","fuzzy","precise","spicy","tadpole","vector"],
+  "#a6ee6a": ["bear","cobalt","crimson","digital","festive","gummy","photon","puppy","tabby","vicious","windy"]
+};
+const BLUE_BEES = ["bubble","bucko","bumble","cool","cobalt","diamond","frosty","ninja","buoyant","tadpole"];
+const RED_BEES = ["rascal","rage","fire","demo","demon","riley","spicy","precise","crimson","festive"];
+function beeKey(name) { return String(name || "").toLowerCase().replace(/[^a-z]/g, "").replace(/bee$/, ""); }
+function beeTitle(name) { const k = beeKey(name); return k ? k.charAt(0).toUpperCase() + k.slice(1) + " Bee" : "Unknown Bee"; }
+function hiveBeeColor(name) { const k = beeKey(name); return Object.keys(BEE_RARITY).find(c => BEE_RARITY[c].includes(k)) || "#dcdce4"; }
+function beeFaceColor(name) { const k = beeKey(name); return BLUE_BEES.includes(k) ? "#1f86d0" : RED_BEES.includes(k) ? "#d8362c" : "#111111"; }
+function attachFace(el, beeName) {
+  if (beeKey(beeName) === "tabby") {
+    const im = new Image();
+    im.alt = "Tabby Bee";
+    im.src = TABBY_FACE_URI;
+    im.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;image-rendering:auto";
+    el.textContent = "";
+    el.appendChild(im);
+    el.dataset.faceSrc = TABBY_FACE_URI;
+    return;
+  }
+  const url = `/api/bee-face?name=${encodeURIComponent(beeName)}`;
+  const probe = new Image();
+  probe.onload = () => {
+    el.classList.add("bee-tint");
+    el.style.setProperty("--face", `url("${url}")`);
+    el.style.setProperty("--facec", beeFaceColor(beeName));
+  };
+  probe.onerror = async () => {
+    const textFallback = () => { el.classList.add("missing"); el.textContent = beeName.replace(/ Bee$/, ""); };
+    let w = null; try { w = await fetchWikiImage(beeName.replace(/ Bee$/i, "") + " Bee"); } catch {}
+    if (!w) { textFallback(); return; }
+    const im = new Image(); im.alt = beeName; im.style.cssText = "width:100%;height:100%;object-fit:contain;display:block";
+    im.onload = () => { el.textContent = ""; el.appendChild(im); el.dataset.faceSrc = w; };
+    im.onerror = textFallback; im.src = w;
+  };
+  probe.src = url;
+}
+function hexPathOn(g, x, y, w, h) {
+  g.beginPath(); g.moveTo(x + w * 0.25, y); g.lineTo(x + w * 0.75, y); g.lineTo(x + w, y + h / 2);
+  g.lineTo(x + w * 0.75, y + h); g.lineTo(x + w * 0.25, y + h); g.lineTo(x, y + h / 2); g.closePath();
+}
+function loadImgForCanvas(url, cors) {
+  return new Promise(resolve => {
+    const im = new Image();
+    if (cors && !String(url).startsWith("data:")) im.crossOrigin = "anonymous";
+    im.onload = () => resolve(im); im.onerror = () => resolve(null); im.src = url;
+  });
+}
+async function renderHivePng(colEls) {
+  const HW = 72, HH = 62, GAP = 4, STEP = 58, RAISE = 33, PAD = 28, HEAD = 64, SC = 2;
+  const cols = colEls.map(c => ({ raised: c.classList.contains("raised"), hexes: Array.from(c.children).filter(e => e.classList.contains("hex")) }));
+  const tallest = Math.max(...cols.map(c => c.hexes.length));
+  const boardH = tallest * HH + (tallest - 1) * GAP + RAISE, boardW = (cols.length - 1) * STEP + HW;
+  const W = boardW + PAD * 2, H = boardH + PAD * 2 + HEAD;
+  const cv = document.createElement("canvas"); cv.width = W * SC; cv.height = H * SC;
+  const g = cv.getContext("2d"); g.scale(SC, SC);
+  g.fillStyle = "#0a0a08"; g.fillRect(0, 0, W, H); g.fillStyle = "#2a2309"; g.fillRect(10, HEAD - 6, W - 20, H - HEAD - 4);
+  const beeCount = cols.reduce((n, c) => n + c.hexes.filter(h => !h.classList.contains("empty")).length, 0);
+  g.fillStyle = "#fff"; g.font = "800 24px system-ui, sans-serif"; g.fillText("Hive Layout", 20, 32);
+  g.fillStyle = "#b9b29c"; g.font = "600 13px system-ui, sans-serif"; g.fillText(`${currentState?.username || "Your hive"} · ${beeCount} bees`, 20, 52);
+  const jobs = [];
+  cols.forEach((col, ci) => {
+    const n = col.hexes.length, bottom = PAD + HEAD + boardH - (col.raised ? RAISE : 0);
+    col.hexes.forEach((hex, k) => jobs.push(drawHexOnCanvas(g, hex, PAD + ci * STEP, bottom - HH - (n - 1 - k) * (HH + GAP), HW, HH)));
+  });
+  await Promise.all(jobs);
+  return await new Promise((resolve, reject) => cv.toBlob(b => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png"));
+}
+async function drawHexOnCanvas(g, hex, x, y, w, h) {
+  const empty = hex.classList.contains("empty"), gifted = hex.dataset.gifted === "1", inset = gifted ? 4 : 2;
+  g.save(); g.globalAlpha = empty ? 0.55 : 1;
+  hexPathOn(g, x, y, w, h); g.fillStyle = gifted ? "#fff21f" : "#17130a"; g.fill();
+  hexPathOn(g, x + inset, y + inset, w - inset * 2, h - inset * 2); g.fillStyle = empty ? "#3a3216" : (hex.dataset.hexc || "#dcdce4"); g.fill();
+  g.restore(); if (empty) return;
+  const face = hex.querySelector(".hex-face");
+  if (face && face.classList.contains("bee-tint")) {
+    const m = /url\("?([^")]+)"?\)/.exec(face.style.getPropertyValue("--face") || "");
+    const im = m ? await loadImgForCanvas(m[1], false) : null;
+    if (im) {
+      const t = document.createElement("canvas"); t.width = 76; t.height = 76; const tg = t.getContext("2d");
+      const r = Math.min(76 / im.width, 76 / im.height);
+      tg.drawImage(im, (76 - im.width * r) / 2, (76 - im.height * r) / 2, im.width * r, im.height * r);
+      tg.globalCompositeOperation = "source-in"; tg.fillStyle = face.style.getPropertyValue("--facec") || "#111"; tg.fillRect(0, 0, 76, 76);
+      g.drawImage(t, x + 17, y + 10, 38, 38);
+    }
+  } else if (face && face.dataset.faceSrc) {
+    const im = await loadImgForCanvas(face.dataset.faceSrc, true);
+    if (im) {
+      const r = Math.min(38 / im.width, 38 / im.height);
+      g.drawImage(im, x + 17 + (38 - im.width * r) / 2, y + 10 + (38 - im.height * r) / 2, im.width * r, im.height * r);
+    }
+  }
+  g.font = "900 14px system-ui, sans-serif"; g.lineWidth = 3; g.strokeStyle = "#000"; g.strokeText(hex.dataset.level || "", x + 13, y + h - 6);
+  g.fillStyle = "#fff"; g.fillText(hex.dataset.level || "", x + 13, y + h - 6);
+}
+async function shareHive() {
+  const btn = document.getElementById("hiveShareBtn");
+  const say = t => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = "Share"; }, 1800); } };
+  const cols = Array.from(document.querySelectorAll("#hiveGridWrap .hive-col"));
+  if (!cols.length) { say("No hive yet"); return; }
+  if (btn) btn.textContent = "Rendering...";
+  try {
+    const blob = await renderHivePng(cols);
+    const fname = String(currentState?.username || "hive").replace(/[^A-Za-z0-9_-]/g, "") + "-hive-layout.png";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say("Saved PNG");
+  } catch { say("Share failed"); }
+}
+const STAR_SVG = '<svg class="hex-star" viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2l7.2-.8z" fill="#ffe600" stroke="#7a5b00" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function renderHive(hive) {
+  const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta"), comp = document.getElementById("hiveComposition");
+  const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
+  if (!entries.length) { meta.textContent = "Current hive composition"; wrap.innerHTML = `<div class="empty">Connect your Dashboard Key and run NIRO-X to load your live hive.</div>`; if (comp) comp.innerHTML = `<div class="empty">No bees synced yet.</div>`; return; }
+  const seen = new Set(), unique = entries.filter((b, i) => { const k = Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)) ? `${b.x}:${b.y}` : `slot:${i}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  const withCoords = unique.filter(b => Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y))), hasCoords = withCoords.length > 0, colMap = new Map();
+  if (hasCoords) {
+    const minX = Math.min(...withCoords.map(b => Number(b.x))), maxX = Math.max(...withCoords.map(b => Number(b.x)));
+    for (let x = minX; x <= maxX; x++) colMap.set(x, []);
+    withCoords.forEach(b => colMap.get(Number(b.x)).push(b));
+    unique.forEach((b, i) => { if (!withCoords.includes(b)) colMap.get(minX + (i % 5)).push(b); });
+  } else {
+    for (let c = 0; c < 5; c++) colMap.set(c, []); unique.forEach((b, i) => colMap.get(i % 5).push(b));
+  }
+  meta.textContent = `Current hive composition for ${currentState?.username || "your hive"} · ${unique.length} bees`;
+  const colsEl = document.createElement("div"); colsEl.className = "hive-cols"; let ci = 0;
+  for (const list of colMap.values()) {
+    if (!list.length) { ci++; continue; }
+    const col = document.createElement("div"); col.className = "hive-col" + (ci % 2 === 1 ? " raised" : "");
+    const stacked = list.slice();
+    if (hasCoords) {
+      const lowY = Math.min(...withCoords.map(b => Number(b.y))), highY = Math.max(...list.map(b => Number(b.y) || lowY));
+      for (let y = lowY; y <= highY; y++) if (!list.some(b => Number(b.y) === y)) stacked.push({ y, hole: true });
+    }
+    stacked.sort((a, b) => (Number(b.y) || 0) - (Number(a.y) || 0)).forEach(b => {
+      if (b.hole) { const e = document.createElement("div"); e.className = "hex empty"; e.innerHTML = '<div class="hex-in"></div>'; col.appendChild(e); return; }
+      const wikiName = beeTitle(b.bee || b.name || b.beeType || "Basic Bee");
+      const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))), gifted = b.gifted === true || b.gifted === "true";
+      const d = document.createElement("div"); d.className = "hex" + (gifted ? " gifted" : "");
+      d.style.setProperty("--hexc", hiveBeeColor(wikiName)); d.dataset.hexc = hiveBeeColor(wikiName); d.dataset.level = String(level); d.dataset.gifted = gifted ? "1" : "";
+      d.innerHTML = `<div class="hex-in"></div><span class="hex-face"></span><span class="hex-lv">${level}</span>` + (gifted ? STAR_SVG : "");
+      attachFace(d.querySelector(".hex-face"), wikiName);
+      bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
+      col.appendChild(d);
+    });
+    colsEl.appendChild(col); ci++;
+  }
+  wrap.replaceChildren(colsEl);
+  if (comp) {
+    const counts = new Map();
+    unique.forEach(b => {
+      const wn = beeTitle(b.bee || b.name || b.beeType || "Basic Bee");
+      const rec = counts.get(wn) || { total: 0, gifted: 0, levels: [] };
+      rec.total++; if (b.gifted === true || b.gifted === "true") rec.gifted++;
+      rec.levels.push(Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)))); counts.set(wn, rec);
+    });
+    comp.innerHTML = "";
+    [...counts.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0])).forEach(([wn, rec]) => {
+      const row = document.createElement("div"); row.className = "comp-row";
+      row.innerHTML = `<div class="comp-ico"><span style="display:block;width:26px;height:26px"></span></div><div class="comp-name"></div><span class="comp-count">x${rec.total}</span>` + (rec.gifted > 0 ? `<span class="comp-count gift">x${rec.gifted}</span>` : "");
+      row.querySelector(".comp-name").textContent = wn;
+      row.querySelector(".comp-ico").style.background = hiveBeeColor(wn);
+      attachFace(row.querySelector(".comp-ico span"), wn);
+      bindTip(row, wn, [`Count: ${rec.total}`, `Gifted: ${rec.gifted}`, `Level ${Math.min(...rec.levels)}–${Math.max(...rec.levels)}`]);
+      comp.appendChild(row);
+    });
+  }
+}
+
+function drawArea(id, vals, c1, c2, fillAlpha) {
+  const cv = document.getElementById(id); if (!cv) return;
+  const ctx = cv.getContext("2d"), w = Math.max(320, cv.clientWidth || 800), h = 150, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  if (!vals || vals.length < 2) { ctx.fillStyle = "rgba(155,147,181,0.7)"; ctx.font = "700 18px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText("WAITING FOR LIVE HISTORY...", w / 2, h / 2); return; }
+  const max = Math.max(...vals, 1); ctx.beginPath();
+  vals.forEach((v, i) => { const x = (i / (vals.length - 1)) * w, y = h - 18 - (v / max) * (h - 36); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.strokeStyle = c1; ctx.lineWidth = 3.5; ctx.stroke(); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c1 + (fillAlpha || "66")); g.addColorStop(1, c2 + "05"); ctx.fillStyle = g; ctx.fill();
+}
+function saveNatroCard() {
+  const img = document.getElementById("natroCard"); if (!img || img.hidden || !img.src) return;
+  const a = document.createElement("a"); a.href = img.src; a.download = "NIRO-X-graphs.png"; a.click();
+}
+function drawCharts() {
+  const img = document.getElementById("natroCard"), empty = document.getElementById("natroEmpty"); if (!img || !empty) return;
+  const key = getApiKey(), stamp = currentState && currentState.updatedAt;
+  if (!key || location.protocol === "file:" || !stamp) { img.hidden = true; empty.hidden = false; empty.textContent = key ? "Waiting for live telemetry from the script." : "Connect your Dashboard Key to see graphs."; return; }
+  const sig = key + ":" + stamp; if (img.dataset.sig === sig) return; img.dataset.sig = sig;
+  img.onload = () => { img.hidden = false; empty.hidden = true; };
+  img.onerror = () => { img.dataset.sig = ""; img.hidden = true; empty.hidden = false; empty.textContent = "Graph image unavailable. Retrying on next sync."; };
+  img.src = `/api/graph.png?key=${encodeURIComponent(key)}&v=${stamp}&tz=${new Date().getTimezoneOffset()}`;
+}
+
+const bondState = { hive: [], inventory: {}, bondBuffs: {} };
+function fmtTreats(n) {
+  n = Number(n) || 0; const a = Math.abs(n);
+  if (a >= 1e12) return (n/1e12).toFixed(2) + "T"; if (a >= 1e9) return (n/1e9).toFixed(3) + "B";
+  if (a >= 1e6) return (n/1e6).toFixed(3) + "M"; if (a >= 1e3) return (n/1e3).toFixed(1) + "K";
+  return Math.round(n).toLocaleString("en-US");
+}
+function bondHiveCounts(hive) {
+  const counts = new Map(); let total = 0;
+  (Array.isArray(hive) ? hive : []).forEach(b => {
+    if (!b || typeof b !== "object") return;
+    const nm = String(b.bee || b.name || b.beeType || "").trim(); if (!nm || nm.toLowerCase() === "empty") return;
+    const lv = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))); counts.set(lv, (counts.get(lv) || 0) + 1); total++;
+  });
+  return { counts, total };
+}
+function updateBondInputs(s) {
+  bondState.hive = Array.isArray(s?.hive) ? s.hive : [];
+  bondState.inventory = (s && typeof s.inventory === "object" && s.inventory) || {};
+  bondState.bondBuffs = (s && typeof s.bondBuffs === "object" && s.bondBuffs) || {};
+  const haveTreats = Number(bondState.inventory.Treats ?? bondState.inventory.treats ?? 0) || 0;
+  const treatsEl = document.getElementById("bondTreatsHave");
+  if (treatsEl && document.activeElement !== treatsEl) treatsEl.value = Math.max(0, Math.floor(haveTreats));
+  const { counts, total } = bondHiveCounts(bondState.hive), meta = document.getElementById("bondHiveMeta");
+  if (meta) {
+    if (total) { const lvs = [...counts.keys()].sort((a, b) => a - b); meta.textContent = `${total} bees synced · levels ${lvs[0]}–${lvs[lvs.length - 1]}`; }
+    else meta.textContent = "No hive synced yet · switch Load Hive From to Manual plan if needed";
+  }
+}
+function calcBond() {
+  const out = document.getElementById("bondOut"); if (!out) return;
+  const source = document.getElementById("bondSource")?.value || "live";
+  const target = Math.max(2, Math.min(24, parseInt(document.getElementById("bondTargetLevel")?.value) || 18));
+  const custom = Math.max(0, Number(document.getElementById("bondCustomBonus")?.value) || 0);
+  const manualRow = document.getElementById("bondManualRow"); if (manualRow) manualRow.style.display = source === "manual" ? "" : "none";
+  const buffs = bondState.bondBuffs || {};
+  const moonPct = Math.max(0, Number(buffs.moonAmulet) || 0);
+  const puppyPct = buffs.giftedPuppy ? 20 : 0;
+  const reindeerPct = Math.max(0, Number(buffs.reindeerAntlers) || 0);
+  const bpt = 10 * (1 + (custom + moonPct + puppyPct + reindeerPct) / 100);
+  document.getElementById("bondTreatValue").textContent = bpt.toFixed(1);
+  const setBuff = (id, pct) => {
+    const el = document.getElementById(id); if (!el) return;
+    el.textContent = pct > 0 ? `✓ Active (+${pct}%)` : "✕ Inactive"; el.className = pct > 0 ? "on" : "off";
+  };
+  setBuff("bondPuppyState", puppyPct); setBuff("bondMoonState", moonPct); setBuff("bondReindeerState", reindeerPct);
+  const { counts, total } = bondHiveCounts(bondState.hive), sourceCounts = new Map();
+  if (source === "manual") sourceCounts.set(1, Math.max(1, Math.min(50, parseInt(document.getElementById("bondManualBees")?.value) || 1)));
+  else if (total) counts.forEach((n, lv) => sourceCounts.set(lv, n));
+  const planMeta = document.getElementById("bondPlanMeta");
+  if (!sourceCounts.size) { if (planMeta) planMeta.textContent = ""; out.innerHTML = `<div class="empty">No hive data yet. Connect your Dashboard Key and run NIRO-X, or switch to Manual plan.</div>`; return; }
+  const levels = [...sourceCounts.keys()].sort((a, b) => a - b), rows = [];
+  let totalTreats = 0, alreadyDone = 0, beeCount = 0;
+  for (const lv of levels) {
+    const bees = sourceCounts.get(lv); beeCount += bees; if (lv >= target) { alreadyDone += bees; continue; }
+    let need = 0; for (let l = lv; l < target; l++) need += (BOND_REQ[l] || 0);
+    totalTreats += Math.ceil(need / bpt) * bees;
+  }
+  for (let lv = 1; lv < target; lv++) {
+    const bees = sourceCounts.get(lv) || 0; if (!bees) continue;
+    const perBee = Math.ceil((BOND_REQ[lv] || 0) / bpt);
+    rows.push({ from: lv, bees, treats: perBee * bees, perBee });
+  }
+  const have = Math.max(0, Math.floor(Number(document.getElementById("bondTreatsHave")?.value) || 0));
+  const toBuy = Math.max(0, totalTreats - have);
+  const priceRaw = Number(document.getElementById("bondTreatPrice")?.value);
+  const pricePer = priceRaw > 0 ? priceRaw : 0;
+  const honeyCost = toBuy * pricePer;
+  if (planMeta) planMeta.textContent = `${beeCount} bees · target level ${target} · treat value ${bpt.toFixed(1)}${alreadyDone ? ` · ${alreadyDone} already at target` : ""}`;
+  const kpis = `<div class="bond-kpis">
+    <div class="bond-kpi"><div class="lbl">Total Needed</div><div class="val">${fmtTreats(totalTreats)}</div><div class="sub">Treats required</div></div>
+    <div class="bond-kpi"><div class="lbl">You Have</div><div class="val">${fmtTreats(have)}</div><div class="sub">In inventory</div></div>
+    <div class="bond-kpi red"><div class="lbl">To Buy</div><div class="val">${fmtTreats(toBuy)}</div><div class="sub">${Math.round(toBuy).toLocaleString("en-US")} treats</div></div>
+    <div class="bond-kpi gold"><div class="lbl">Honey Cost</div><div class="val">${pricePer ? fmtTreats(honeyCost) : "—"}</div><div class="sub">${pricePer ? "For missing treats" : "Enter honey per treat above"}</div></div>
+  </div>`;
+  out.innerHTML = rows.length
+    ? kpis + `<table><thead><tr><th>Action</th><th style="text-align:right">Bees</th><th style="text-align:right">Treats Needed</th><th style="text-align:right">Per Bee</th></tr></thead><tbody>` + rows.map(r => `<tr><td><b>Level ${r.from} → ${r.from + 1}</b></td><td class="mono" style="text-align:right">${r.bees}</td><td class="mono" style="text-align:right">${fmtTreats(r.treats)}</td><td class="mono" style="text-align:right;color:var(--mu)">${Math.round(r.perBee).toLocaleString("en-US")}</td></tr>`).join("") + `</tbody></table>`
+    : kpis + `<div class="ok-banner">All ${beeCount} synced bees are already at level ${target} or higher.</div>`;
+}
+
+function initRecipes() {
+  const sel = document.getElementById("recSelect");
+  Object.keys(RECIPES).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; sel.appendChild(o); });
+  buildRecipeInputs();
+}
+function buildRecipeInputs() {
+  const name = document.getElementById("recSelect").value, rec = RECIPES[name];
+  document.getElementById("recSelectedPreview").innerHTML = `<div style="width:40px;height:40px;border-radius:8px;background:var(--c1);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center"><img id="recTargetImg" alt="" style="width:32px;height:32px;object-fit:contain"></div><strong>${name}</strong>`;
+  attachImg(document.getElementById("recTargetImg"), { name, kind: "item" });
+  const wrap = document.getElementById("recOwnedWrap"); wrap.innerHTML = "";
+  Object.keys(rec).forEach(ing => {
+    const d = document.createElement("div");
+    d.innerHTML = `<label>Owned: ${ing}</label><input type="number" min="0" value="${ownedState[ing]||0}" data-ing="${ing}" oninput="ownedState[this.dataset.ing]=Math.max(0,Number(this.value)||0);calcRecipe()">`;
+    wrap.appendChild(d);
+  });
+  calcRecipe();
+}
+function calcRecipe() {
+  const name = document.getElementById("recSelect").value, qty = Math.max(1, parseInt(document.getElementById("recQty").value)||1), rec = RECIPES[name];
+  const missing = [];
+  Object.entries(rec).forEach(([ing, each]) => { const need = each * qty, have = ownedState[ing] || 0; if (have < need) missing.push([ing, need - have]); });
+  const out = document.getElementById("recOut");
+  if (!missing.length) { out.innerHTML = `<div class="ok-banner">Ready to craft ${qty}× ${name}!</div>`; return; }
+  out.innerHTML = `<div style="font-size:10px;text-transform:uppercase;color:var(--mu);font-weight:800;margin-bottom:8px">Still need for ${qty}× ${name}</div>`;
+  missing.forEach(([ing, m]) => {
+    const row = document.createElement("div"); row.className = "missing-item";
+    const left = document.createElement("div"); left.className = "missing-left";
+    const img = document.createElement("img"); attachImg(img, { name: ing, kind: "item" });
+    const lbl = document.createElement("span"); lbl.textContent = ing;
+    left.append(img, lbl);
+    const right = document.createElement("span"); right.className = "need"; right.textContent = fmt(m);
+    row.append(left, right); out.appendChild(row);
+  });
+}
+
+function ticketPrice(n) { return n <= 500 ? 100000 + 1000 * Math.pow(n, 1.2) : 100000 + 1000 * Math.pow(n, 1.7); }
+function calcTickets() {
+  const curCost = Math.max(100000, Number(document.getElementById("tkCost").value) || 100000);
+  const amt = Math.max(1, Math.min(15000, parseInt(document.getElementById("tkAmt").value) || 1));
+  const thresh = 100000 + 1000 * Math.pow(500, 1.2);
+  const purchased = (!tkManual && Number.isFinite(Number(currentState?.ticketsPurchased)) && currentState.ticketsPurchased >= 0)
+    ? Math.floor(Number(currentState.ticketsPurchased))
+    : (curCost <= thresh ? Math.round(Math.pow((curCost - 100000) / 1000, 1 / 1.2)) : Math.round(Math.pow((curCost - 100000) / 1000, 1 / 1.7)));
+  let total = 0; for (let i = purchased + 1; i <= purchased + amt; i++) total += ticketPrice(i);
+  document.getElementById("tkOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div style="font-size:10px;color:var(--mu);font-weight:800;text-transform:uppercase">Total Cost (${amt.toLocaleString()})</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(total)}</div></div><div><div style="font-size:10px;color:var(--mu);font-weight:800;text-transform:uppercase">Est. Already Bought</div><div class="mono" style="font-size:18px;font-weight:800">${purchased.toLocaleString()}</div></div><div><div style="font-size:10px;color:var(--mu);font-weight:800;text-transform:uppercase">Last Ticket Price</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(ticketPrice(purchased + amt))}</div></div><div><div style="font-size:10px;color:var(--mu);font-weight:800;text-transform:uppercase">Avg / Ticket</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(total / amt)}</div></div></div>`;
+}
+
+async function fetchLiveState() {
+  const key = getApiKey();
+  if (!key || location.protocol === "file:") { renderState(null); return; }
+  try { const res = await fetch(`/api/state?key=${encodeURIComponent(key)}`); if (res.ok) renderState(await res.json()); } catch {}
+}
+async function generateDashboardKey() {
+  const status = document.getElementById("keyStatus");
+  try {
+    const res = await fetch("/api/key/generate", { method: "POST" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.apiKey) {
+        localStorage.setItem(KEY_STORAGE, data.apiKey);
+        const inp = document.getElementById("apiKeyInput"); inp.value = data.apiKey; inp.type = "text";
+        status.textContent = "Dashboard Key generated — paste it into NIRO-X → Webhook → Dashboard Key.";
+        fetchLiveState(); return;
+      }
+    }
+  } catch {}
+  const chars = "abcdef0123456789"; let k = "n1ro_"; for (let i = 0; i < 6; i++) k += chars[Math.floor(Math.random() * chars.length)];
+  localStorage.setItem(KEY_STORAGE, k);
+  const inp = document.getElementById("apiKeyInput"); inp.value = k; inp.type = "text";
+  status.textContent = "Dashboard Key generated locally — host the dashboard to enable live sync.";
+}
+function toggleKeyVis() { const i = document.getElementById("apiKeyInput"); i.type = i.type === "password" ? "text" : "password"; }
+function copyKey() {
+  const i = document.getElementById("apiKeyInput"); if (!i.value) return;
+  i.type = "text"; i.select(); i.setSelectionRange(0, i.value.length);
+  document.execCommand && document.execCommand("copy");
+  document.getElementById("keyStatus").textContent = "Copied Dashboard Key!";
+}
+
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+function star3d(size, cls) {
+  return `<svg viewBox="-72 -78 148 148" width="${size}" height="${size}" class="${cls || "star3d"}" style="overflow:visible"><path d="${STAR_D}" style="fill:var(--s1)"/></svg>`;
+}
+function ribbons(w, h, n, x0 = -10, startOp = 0) {
+  let s = `<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="${startOp}"/><stop offset=".55" style="stop-color:var(--s1)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".05"/></linearGradient></defs><g fill="none" stroke="url(#rbg)" stroke-width=".8">`;
+  for (let k = 0; k < n; k++) { const o = k * 2.6; s += `<path opacity="${(.9 - k/n*.6).toFixed(2)}" d="M${x0} ${h*.72+o} C ${w*.25} ${h*.9+o*1.4} ${w*.5} ${h*.55+o} ${w+10} ${h*.18+o*.5}"/>`; }
+  return s + "</g>";
+}
+const POP_THEMES = [["Dark","#161617,#2e2e31"],["White","#f3f4f8,#d7dbe6"],["Midnight","#12214a,#33508c"],["Sand","#f1e5cc,#e2c9a0"],["Pine","#0f2a20,#3a7a5d"]];
+const BG_MODES = [["hex","Hex wave"],["hex_pulse","Hex pulse"],["aurora","Aurora"],["grid","Grid"],["stars","Stars"],["none","None"]];
+function drawThemePop() {
+  const cur = activeTheme.name;
+  document.getElementById("tgrid").innerHTML = POP_THEMES.map(([n, g]) => {
+    const th = NIROX_THEMES.find(x => x.name === n);
+    return `<button class="tc ${n === cur ? "sel" : ""}" data-n="${n}"><div class="tp" style="background:linear-gradient(120deg,${g});--s1:${th.s1||th.tx};--s2:${th.s2||th.mu}"><svg class="swoosh" viewBox="0 0 200 120" preserveAspectRatio="none">${ribbons(200,120,9)}</svg><div class="ps">${star3d(92)}</div></div><div class="tl"><span>${n}</span>${n === cur ? "<span>&#10003;</span>" : ""}</div></button>`;
+  }).join("");
+  document.querySelectorAll("#tgrid .tc").forEach(b => b.onclick = () => { lsSet("niro_theme", b.dataset.n); applyThemeObj(NIROX_THEMES.find(x => x.name === b.dataset.n)); drawThemePop(); refreshStars(); });
+  document.getElementById("bgChips").innerHTML = BG_MODES.map(([k, l]) => `<button class="${bgMode === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
+  document.querySelectorAll("#bgChips button").forEach(b => b.onclick = () => { lsSet("niro_bg", b.dataset.k); setBgMode(b.dataset.k); drawThemePop(); });
+}
+function openTheme() { drawThemePop(); document.getElementById("tov").classList.add("show"); }
+function closeTheme() { document.getElementById("tov").classList.remove("show"); }
+document.getElementById("tov").addEventListener("click", e => { if (e.target.id === "tov") closeTheme(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeTheme(); });
+function renderEarned(items) {
+  const grid = document.getElementById("earnGrid");
+  const list = Array.isArray(items) ? items.filter(x => x && x.name && Number(x.count) > 0) : [];
+  document.getElementById("earnN").textContent = list.length + (list.length === 1 ? " item" : " items");
+  if (!list.length) { grid.innerHTML = '<div class="ok">Nothing earned yet</div>'; return; }
+  grid.innerHTML = "";
+  list.forEach(it => {
+    const d = document.createElement("div"); d.className = "earn-i";
+    const img = document.createElement("img"); attachImg(img, { name: it.name, kind: "item" });
+    const t = document.createElement("div");
+    const nm = document.createElement("div"); nm.className = "ok"; nm.textContent = it.name;
+    const ct = document.createElement("div"); ct.className = "ov"; ct.textContent = "+" + Number(it.count).toLocaleString();
+    t.append(nm, ct); d.append(img, t); grid.append(d);
+  });
+}
+function flowRibbons(w, h, n) {
+  let s = `<defs><linearGradient id="rbgStrip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="1"/><stop offset=".5" style="stop-color:var(--s1)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".6"/></linearGradient></defs><g fill="none" stroke="url(#rbgStrip)" stroke-width="1.8" style="filter:drop-shadow(0 0 4px var(--s1))">`;
+  for (let k = 0; k < n; k++) { const o = (k - n / 2) * 3.6; s += `<path opacity="${(1 - k/n*.35).toFixed(2)}" d="M0 ${h*.5+o} C ${w*.3} ${h*.5+o-46-k*1.2} ${w*.65} ${h*.5+o+46+k*1.2} ${w} ${h*.5+o*0.4}"/>`; }
+  return s + "</g>";
+}
+function stripVar() {
+  let d = "";
+  for (let k = 0; k < 12; k++) {
+    const o = k * 2.6, c = (0.9 - k / 12 * 0.6).toFixed(2);
+    d += `<path opacity="${c}" d="M0 ${137 + o} C 250 ${171 + o * 1.4} 500 ${104 + o} 1000 ${34 + o * 0.5}"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 190" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient></defs><g fill="none" stroke="url(#g)" stroke-width=".8" vector-effect="non-scaling-stroke">${d}</g></svg>`;
+  document.documentElement.style.setProperty("--strip", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
+function setStripY() {
+  const hero = document.querySelector(".hero"), star = hero && hero.querySelector("svg.star");
+  if (hero && star) {
+    const hb = hero.getBoundingClientRect(), sb = star.getBoundingClientRect();
+    if (hb.height && sb.height) {
+      hero.style.setProperty("--sy", (sb.top - hb.top + sb.height / 2) + "px");
+      hero.style.setProperty("--sx", (sb.left - hb.left) + "px");
+    }
+  }
+  const main = document.getElementById("ovMain");
+  if (main) { main.style.setProperty("--sy", "160px"); main.style.setProperty("--sx", (main.clientWidth - 220) + "px"); }
+}
+setInterval(setStripY, 800);
+function layoutHeroStrip() {
+  setStripY();
+  return;
+  const hero = document.querySelector(".hero"), star = hero && hero.querySelector("svg.star");
+  if (!hero || !star) return;
+  let ov = document.getElementById("heroStrip");
+  if (!ov) { hero.insertAdjacentHTML("beforeend", '<svg class="hero-ov" id="heroStrip"></svg>'); ov = document.getElementById("heroStrip"); }
+  const hb = hero.getBoundingClientRect(), sb = star.getBoundingClientRect();
+  if (!hb.width || !sb.width) return;
+  const cx = sb.left - hb.left + sb.width / 2, cy = sb.top - hb.top + sb.height / 2;
+  const w = Math.max(10, hero.clientWidth - cx), h = 190;
+  ov.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  ov.style.left = cx + "px"; ov.style.top = (cy - h / 2) + "px"; ov.style.width = w + "px"; ov.style.height = h + "px";
+  ov.innerHTML = flowRibbons(w, h, 12);
+}
+function layoutStrip() {
+  setStripY();
+  return;
+  const grid = document.querySelector(".ovgrid"), main = document.getElementById("ovMain"), strip = document.getElementById("ovStrip");
+  if (!grid || !main || !strip) return;
+  if (window.innerWidth <= 1000) { strip.style.display = "none"; return; }
+  strip.style.display = "";
+  const left = main.offsetLeft + main.offsetWidth - 106, top = main.offsetTop + 64 - 0;
+  const w = Math.max(10, grid.clientWidth - left), h = 192;
+  strip.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  strip.style.left = left + "px"; strip.style.top = top + "px"; strip.style.width = w + "px"; strip.style.height = h + "px";
+  strip.innerHTML = flowRibbons(w, h, 12);
+}
+window.addEventListener("resize", () => { layoutStrip(); layoutHeroStrip(); });
+window.addEventListener("load", () => { stripVar(); layoutStrip(); layoutHeroStrip(); });
+function refreshStars() {
+  if (currentState) drawArea("ovChart", currentState?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66");
+  const heroStar = document.querySelector(".hero svg.star");
+if (heroStar && !heroStar.querySelector(".hero-strip")) heroStar.insertAdjacentHTML("afterbegin", `<g class="hero-strip">${ribbons(240, 190, 12).replace(/rbg/g, "rbgHero")}</g>`);
+
+document.getElementById("ovStar").innerHTML = ribbons(228, 192, 12).replace(/rbg/g, "rbgStar") + `<foreignObject x="30" y="12" width="168" height="168"><div xmlns="http://www.w3.org/1999/xhtml">${star3d(161)}</div></foreignObject>`;
+  layoutStrip();
+}
+const fpsBuf = [], ovPrev = {};
+function sparkSvg(el, d, w, h) {
+  if (d.length < 2) { el.innerHTML = ""; return; }
+  const mn = Math.min(...d), mx = Math.max(...d), r = mx - mn || 1;
+  const p = d.map((v, i) => [(i / (d.length - 1) * w).toFixed(1), (h - 4 - (v - mn) / r * (h - 8)).toFixed(1)]);
+  const l = "M" + p.map(a => a.join(" ")).join("L"), last = p[p.length - 1];
+  el.innerHTML = `<defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tx);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--tx);stop-opacity:0"/></linearGradient></defs><path d="${l}L${w} ${h}L0 ${h}Z" fill="url(#spg)"/><path d="${l}" fill="none" stroke="var(--tx)" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3" fill="var(--tx)"/>`;
+}
+function countTo(el, val, render) {
+  const from = ovPrev[el.id] ?? val, t0 = performance.now(); ovPrev[el.id] = val;
+  if (from === val) { el.innerHTML = render(val); return; }
+  (function f(now) { const k = Math.min(1, (now - t0) / 600), e = 1 - Math.pow(1 - k, 3); el.innerHTML = render(from + (val - from) * e); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+function renderOverview(s, hasData) {
+  const $ = id => document.getElementById(id), on = !!s?.online, run = on && s?.running !== false;
+  const m = $("ovMain"); m.classList.toggle("on", run); m.classList.toggle("off", !run);
+  $("ovSt").textContent = !hasData ? "Offline" : run ? "Farming" : on ? "Stopped" : "Offline";
+  $("ovPill").innerHTML = !hasData ? "&#9654; Waiting" : run ? "&#9654; Running" : "&#9632; Stopped";
+  const fp = x => (x == null || isNaN(x)) ? "—" : Math.round(x);
+  if (hasData) countTo($("ovHph"), Number(s.honeyPerHour) || 0, v => splitUnit(v) + "<small>/h</small>"); else $("ovHph").innerHTML = "—";
+  $("ovTot").innerHTML = hasData ? splitUnit(s.currentHoney) : "—";
+  $("ovUp").textContent = hasData ? fmtTime(s.uptime) : "—";
+  $("ovCur").innerHTML = hasData ? splitUnit(s.currentHoney) : "—";
+  $("ovHps").innerHTML = hasData ? splitUnit(s.honeyPerSec) : "—";
+  $("ovTok").textContent = hasData && s.tokens != null ? Number(s.tokens).toLocaleString() : "—";
+  if (typeof s?.fps === "number") { fpsBuf.push(s.fps); if (fpsBuf.length > 60) fpsBuf.shift(); }
+  const hist = Array.isArray(s?.fpsHistory) && s.fpsHistory.length > 1 ? s.fpsHistory : fpsBuf;
+  sparkSvg($("ovSpark"), hist, 300, 46);
+  const avg = s?.fpsAvg ?? (hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : null);
+  const mn = s?.fpsMin ?? (hist.length ? Math.min(...hist) : null);
+  const mx = s?.fpsMax ?? (hist.length ? Math.max(...hist) : null);
+  $("fpC").textContent = hasData ? fp(s.fps) : "—"; $("fpA").textContent = hasData ? fp(avg) : "—";
+  $("fpM").textContent = hasData ? fp(mn) : "—"; $("fpX").textContent = hasData ? fp(mx) : "—";
+  $("pgC").textContent = hasData && s.ping != null ? Math.round(s.ping) : "—";
+  $("pgA").textContent = hasData && s.pingAvg != null ? Math.round(s.pingAvg) : "—";
+  const pct = hasData && s.capacity > 0 ? Math.min(100, Math.round(s.pollen / s.capacity * 100)) : 0;
+  $("ovRing").style.setProperty("--p", pct); $("ovRingT").textContent = pct + "%";
+  $("ovBag").textContent = hasData && s.capacity > 0 ? `${fmt(s.pollen)} / ${fmt(s.capacity)}` : "—";
+  $("ovTask").textContent = hasData ? (s.task || "Idle") : "—";
+  $("ovField").textContent = hasData ? (s.field || "—") : "—";
+  $("ssHoney").innerHTML = hasData ? splitUnit(s.sessionHoney) : "—";
+  $("ssHph").innerHTML = hasData ? splitUnit(s.honeyPerHour) : "—";
+  $("ssUp").textContent = hasData ? fmtTime(s.uptime) : "—";
+  const cnt = v => hasData && v != null ? Number(v).toLocaleString() : "—";
+  $("ssTok").textContent = cnt(s?.tokens);
+  $("ssVic").textContent = cnt(s?.vicKills);
+  $("ssBoss").textContent = cnt(s?.bossKills);
+  $("ssBug").textContent = cnt(s?.bugKills);
+  $("ssSpr").textContent = cnt(s?.sproutsDone);
+  $("ssPlt").textContent = cnt(s?.plantersHarvested);
+  $("ssQst").textContent = cnt(s?.questsDone);
+  $("ssDc").textContent = cnt(s?.disconnects);
+  renderEarned(hasData ? s?.sessionItems : []);
+  drawArea("ovChart", s?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66");
+}
+
+(function(){
+  applyThemeObj(NIROX_THEMES.find(x => x.name === (lsGet("niro_theme") || "Dark")) || NIROX_THEMES.find(x => x.name === "Dark"));
+  const bg = lsGet("niro_bg"); if (bg) setBgMode(bg);
+  document.getElementById("apiKeyInput").value = getApiKey();
+  stripVar(); initRecipes(); calcBond(); calcTickets(); drawCharts(); refreshStars();
+  document.getElementById("bootStar").innerHTML = star3d(54);
+  document.getElementById("logoStar").innerHTML = star3d(28);
+  const bar = document.getElementById("bootBar"), b = document.getElementById("boot");
+  requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%"));
+  setTimeout(() => document.getElementById("bootTxt").textContent = "Ready", 1300);
+  setTimeout(() => b.classList.add("out"), 1800);
+  setTimeout(() => b.remove(), 2600);
+})();
+
+fetchLiveState();
+setInterval(fetchLiveState, 5000);
+(function connectLiveStream() {
+  const key = getApiKey();
+  if (!key || location.protocol === "file:" || !window.EventSource) return;
+  const es = new EventSource(`/api/stream?key=${encodeURIComponent(key)}`);
+  let pending = null;
+  es.addEventListener("state", e => { try { renderState(JSON.parse(e.data)); } catch { fetchLiveState(); } });
+  es.addEventListener("update", () => { clearTimeout(pending); pending = setTimeout(fetchLiveState, 60); });
+})();
+
+/* Remote Script Control UI */
+(function(){
+  let controls = [], rev = -1, online = false, tab = null, busy = false, lastKey = "";
+  const waiting = new Map();
+  const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+  const msg = t => { const m = document.getElementById("rmMsg"); if (m) m.textContent = t; };
+  const pageNames = { general:"General", home:"Home", farm:"Farming", prio:"Priorities", combat:"Combat", quest:"Quests", plant:"Planters", toys:"Toys", rbc:"RBC", config:"Config", webhook:"Dashboard", debug:"Debug", stats:"Stats", console:"Console", advanced:"All settings" };
+
+  async function send(c, value) {
+    try {
+      const r = await fetch("/api/remote/command", { method:"POST", headers:{ "Content-Type":"application/json", "x-api-key":getApiKey() }, body:JSON.stringify({ target:c.id, value }) });
+      const d = await r.json();
+      if (!r.ok) { msg("Error: " + (d.error || "Change failed")); rev = -1; return; }
+      waiting.set(d.id, c.label); msg("Applying " + c.label + "…");
+    } catch { msg("Could not reach the relay server"); rev = -1; }
+  }
+
+  function row(c) {
+    const label = el("span", { textContent: c.label });
+    if (c.type === "toggle") {
+      const inp = el("input", { type:"checkbox", checked: c.value === true, onchange: () => { c.value = inp.checked; send(c, inp.checked); } });
+      const sw = el("label", { className:"rm-switch" }, inp, el("span"));
+      return el("div", { className:"rm-row" }, label, sw);
+    }
+    if (c.type === "number") {
+      const inp = el("input", { type:"number", value:c.value, step:c.step || "any", onchange: () => { const v = Number(inp.value); if (inp.value === "" || !Number.isFinite(v)) return; c.value = v; send(c, v); } });
+      if (c.min !== undefined) { inp.min = c.min; inp.max = c.max; }
+      return el("label", { className:"rm-row" }, el("span", { textContent: c.label + (c.min !== undefined ? ` (${c.min}–${c.max}${c.suffix || ""})` : "") }), inp);
+    }
+    if (c.type === "select") {
+      const s = el("select", { onchange: () => { c.value = s.value; send(c, s.value); } });
+      for (const o of c.options || []) s.append(el("option", { value:o, textContent:o }));
+      s.value = c.value;
+      return el("label", { className:"rm-row" }, label, s);
+    }
+    if (c.type === "text") {
+      const i = el("input", { type:c.secret ? "password" : "text", value:c.value || "", placeholder:c.secret ? (c.isSet ? "Saved (type to replace)" : "Not set") : "", onchange: () => { if (c.secret && !i.value) return; send(c, i.value); if (!c.secret) c.value = i.value; } });
+      return el("label", { className:"rm-row" }, label, i);
+    }
+    if (c.type === "action") {
+      return el("div", { className:"rm-row" }, label, el("button", { className:"chip prim", textContent:c.button || "Run", onclick: () => send(c) }));
+    }
+    if (c.type === "multi") {
+      const box = el("div", { className:"rm-chips" }), on = new Set(c.value || []);
+      for (const o of c.options || []) {
+        const b = el("button", { className:"chip" + (on.has(o) ? " on" : ""), textContent:o });
+        b.onclick = () => { const v = !on.has(o); v ? on.add(o) : on.delete(o); c.value = [...on]; b.classList.toggle("on", v); send(c, { item:o, on:v }); };
+        box.append(b);
+      }
+      return el("div", { style:"padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent)" }, el("div", { textContent:c.label, style:"font-size:12.5px;font-weight:600" }), box);
+    }
+    if (c.type === "order") {
+      const box = el("div", { className:"rm-order" });
+      const draw = () => {
+        box.replaceChildren();
+        (c.value || []).forEach((name, i) => {
+          const mv = j => { if (j < 0 || j >= c.value.length) return; [c.value[i], c.value[j]] = [c.value[j], c.value[i]]; draw(); send(c, c.value); };
+          box.append(el("div", {}, el("span", { textContent:`${i + 1}. ${name}` }), el("span", { style:"display:flex;gap:4px" }, el("button", { className:"chip", textContent:"↑", onclick:() => mv(i - 1) }), el("button", { className:"chip", textContent:"↓", onclick:() => mv(i + 1) }))));
+        });
+      };
+      draw();
+      return el("details", { style:"padding:8px 0;font-size:13px" }, el("summary", { textContent:c.label, style:"cursor:pointer;font-weight:600" }), box);
+    }
+    return el("div");
+  }
+
+  function render(animateTab) {
+    const body = document.getElementById("rmBody"), tabs = document.getElementById("rmTabs");
+    const q = document.getElementById("rmSearch").value.trim().toLowerCase();
+    const pages = [...new Set(controls.map(c => c.page))].sort((a, b) => (a === "advanced") - (b === "advanced"));
+    if (!pages.includes(tab)) tab = pages[0];
+    tabs.replaceChildren(...pages.map(p => el("button", {
+      className: "rm-tab" + (p === tab && !q ? " active" : ""),
+      textContent: pageNames[p] || p,
+      onclick: () => {
+        tab = p; document.getElementById("rmSearch").value = "";
+        body.classList.add("switching");
+        setTimeout(() => { render(false); body.classList.remove("switching"); }, 120);
+      }
+    })));
+    const shown = controls.filter(c => q ? (c.label + " " + c.card).toLowerCase().includes(q) : c.page === tab);
+    if (!shown.length) {
+      body.replaceChildren(el("div", { className:"card", style:"grid-column:1/-1" }, el("div", { className:"empty", textContent: controls.length ? "No matching settings." : "No remote controls received yet. Make sure Remote Control is enabled in NIRO-X → Dashboard tab." })));
+      return;
+    }
+    const cards = new Map();
+    for (const c of shown.slice(0, 300)) {
+      const title = q ? `${pageNames[c.page] || c.page} · ${c.card}` : c.card;
+      if (!cards.has(title)) cards.set(title, el("div", { className:"card" }, el("h3", { textContent:title })));
+      cards.get(title).append(row(c));
+    }
+    body.replaceChildren(...cards.values());
+  }
+
+  async function poll() {
+    const page = document.getElementById("page-remote");
+    if (busy || !page.classList.contains("active") || document.hidden || location.protocol === "file:") return;
+    const key = getApiKey(), pill = document.getElementById("rmPill"), status = document.getElementById("rmStatus");
+    if (key !== lastKey) { lastKey = key; rev = -1; controls = []; waiting.clear(); render(); }
+    if (!key) { pill.className = "rm-pill"; status.textContent = "Generate a Dashboard Key first"; return; }
+    busy = true;
+    try {
+      const r = await fetch("/api/remote?rev=" + rev, { headers:{ "x-api-key":key } });
+      const d = await r.json();
+      if (!r.ok) { pill.className = "rm-pill"; status.textContent = d.error || ("Relay error " + r.status); return; }
+      online = d.online === true;
+      if (online) {
+        pill.className = "rm-pill on"; status.textContent = "Connected to your script";
+        document.getElementById("rmBody").style.opacity = 1;
+      } else if (currentState?.online) {
+        pill.className = "rm-pill warn"; status.textContent = "Script synced · waiting for remote poll";
+        document.getElementById("rmBody").style.opacity = 0.85;
+      } else {
+        pill.className = "rm-pill"; status.textContent = "Script offline";
+        document.getElementById("rmBody").style.opacity = 0.6;
+      }
+      for (const res of d.results || []) {
+        if (!waiting.has(res.id)) continue;
+        msg(res.ok ? ("✓ " + waiting.get(res.id) + " applied") : ("✕ " + waiting.get(res.id) + " failed: " + res.error));
+        if (!res.ok) rev = -1;
+        waiting.delete(res.id);
+      }
+      const typing = page.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox" && document.activeElement.id !== "rmSearch";
+      if (d.controls && !typing && !waiting.size) { controls = d.controls; rev = d.rev; render(); }
+      else if (d.rev === 0) { controls = []; rev = -1; render(); }
+    } catch { pill.className = "rm-pill"; status.textContent = "Could not reach the relay"; }
+    finally { busy = false; }
+  }
+  window.__rmRender = render;
+  window.__rmRefresh = () => { rev = -1; poll(); };
+  document.getElementById("rmSearch").addEventListener("input", () => render(false));
+  setInterval(poll, 1500);
+})();
+</script>
+</body>
+</html>

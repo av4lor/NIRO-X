@@ -1,11 +1,11 @@
 {
-  "name": "vytrix-dashboard",
+  "name": "niro-dashboard",
   "version": "1.0.0",
   "private": true,
-  "description": "Self-hosted mist-v4 Dashboard and relay server",
-  "main": "mist-v4-relay-server.js",
+  "description": "Self-hosted NIRO-X Dashboard and relay server",
+  "main": "NIRO-X-relay-server.js",
   "scripts": {
-    "start": "node mist-v4-relay-server.js"
+    "start": "node NIRO-X-relay-server.js"
   },
   "engines": {
     "node": ">=18"
