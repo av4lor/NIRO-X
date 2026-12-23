@@ -434,6 +434,23 @@
   @keyframes starFloat { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(2deg); } }
   @keyframes ribbonFlow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .hero svg.star g.float, .ovstar g, .ovstar foreignObject, .ovstar path { animation: none; } }
+
+.amulet-card { cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+.amulet-card:hover { transform: translateY(-1px); border-color: rgba(251,191,36,.55); }
+.amulet-passive-line { color: #fbbf24 !important; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.amulet-passive-star { color: #fbbf24; font-size: 13px; line-height: 1; }
+.amulet-stat-line { color: #f8fafc !important; }
+#amuletDetailModal { position: fixed; inset: 0; background: rgba(2,6,23,.78); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+#amuletDetailModal.open { display: flex; }
+#amuletDetailCard { width: min(460px, 95vw); background: #0f172a; border: 1px solid rgba(251,191,36,.35); border-radius: 14px; padding: 18px 20px; color: #f8fafc; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+#amuletDetailCard h3 { margin: 0 0 4px; font-size: 18px; color: #fbbf24; }
+#amuletDetailCard .sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+#amuletDetailList { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.amulet-modal-row { padding: 8px 10px; border-radius: 8px; background: rgba(30,41,59,.7); font-size: 13px; }
+.amulet-modal-row.passive { color: #fbbf24; font-weight: 700; border: 1px solid rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+.amulet-modal-row.stat { color: #f8fafc; }
+#amuletDetailClose { padding: 7px 14px; border-radius: 8px; border: 0; background: #334155; color: #fff; font-weight: 600; cursor: pointer; }
+
 </style>
 <link rel="icon" href="">
 </head>
@@ -1153,6 +1170,53 @@ function parseAmuletStat(entry) {
   return [s, ""];
 }
 
+
+const MIST_PASSIVE_NAMES = ["pop star","gummy star","scorching star","star shower","guiding star","star saw","diamond drench","wet sock","honey mark","festive mark","inspire","bubble bloat","precision","flame heat","balloon blessing"];
+function isPassiveStatText(txt) {
+  const low = String(txt || "").toLowerCase();
+  return low.includes("passive") || MIST_PASSIVE_NAMES.some(p => low.includes(p));
+}
+function openAmuletModal(item) {
+  let modal = document.getElementById("amuletDetailModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "amuletDetailModal";
+    modal.innerHTML = `<div id="amuletDetailCard"><h3 id="amuletDetailTitle"></h3><div class="sub" id="amuletDetailSub"></div><div id="amuletDetailList"></div><button id="amuletDetailClose" type="button">Close</button></div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+    document.getElementById("amuletDetailClose").addEventListener("click", () => modal.classList.remove("open"));
+  }
+  const name = (typeof item === "string" ? item : item?.name) || "Amulet";
+  const tier = item?.tier || "";
+  document.getElementById("amuletDetailTitle").textContent = name;
+  document.getElementById("amuletDetailSub").textContent = tier ? `Tier: ${tier}` : "Synced Amulet Stats";
+  const list = document.getElementById("amuletDetailList");
+  list.innerHTML = "";
+  const rawStats = Array.isArray(item?.stats) ? item.stats : (Array.isArray(item?.mods) ? item.mods : []);
+  const passives = Array.isArray(item?.passives) ? item.passives : [];
+  const entries = [];
+  passives.forEach(p => entries.push({ text: String(p), isPassive: true }));
+  rawStats.forEach(st => {
+    const [k, v] = parseAmuletStat(st);
+    const line = v ? `${k}: ${v}` : k;
+    entries.push({ text: line, isPassive: isPassiveStatText(line) });
+  });
+  if (!entries.length) {
+    const d = document.createElement("div");
+    d.className = "amulet-modal-row stat";
+    d.textContent = "No detailed stats reported yet for this amulet.";
+    list.appendChild(d);
+  } else {
+    entries.forEach(en => {
+      const row = document.createElement("div");
+      row.className = "amulet-modal-row " + (en.isPassive ? "passive" : "stat");
+      row.textContent = en.isPassive ? `★ ${en.text}` : en.text;
+      list.appendChild(row);
+    });
+  }
+  modal.classList.add("open");
+}
+
 function renderAmuletsInto(wrapId, amulets) {
   const wrap = document.getElementById(wrapId);
   if (!wrap) return;
@@ -1205,6 +1269,18 @@ function renderAmuletsInto(wrapId, amulets) {
       });
       card.appendChild(body);
     }
+    card.addEventListener("click", () => openAmuletModal(item));
+    // Style passive vs regular stats inside card
+    card.querySelectorAll("*").forEach(el => {
+      if (el.children.length === 0 && el.textContent && isPassiveStatText(el.textContent)) {
+        el.classList.add("amulet-passive-line");
+        if (!el.textContent.trim().startsWith("★")) {
+          el.textContent = "★ " + el.textContent.trim();
+        }
+      } else if (el.children.length === 0 && el.textContent && el.textContent.includes(":")) {
+        el.classList.add("amulet-stat-line");
+      }
+    });
     grid.appendChild(card);
   });
   wrap.replaceChildren(grid);
@@ -1532,6 +1608,7 @@ function updateBondInputs(s) {
   bondState.hive = Array.isArray(s?.hive) ? s.hive : [];
   bondState.inventory = (s && typeof s.inventory === "object" && s.inventory) || {};
   bondState.bondBuffs = (s && typeof s.bondBuffs === "object" && s.bondBuffs) || {};
+  bondState.amulets = Array.isArray(s?.amulets) ? s.amulets : [];
   const haveTreats = Number(bondState.inventory.Treats ?? bondState.inventory.treats ?? 0) || 0;
   const treatsEl = document.getElementById("bondTreatsHave");
   if (treatsEl && document.activeElement !== treatsEl) treatsEl.value = Math.max(0, Math.floor(haveTreats));
@@ -1548,7 +1625,13 @@ function calcBond() {
   const custom = Math.max(0, Number(document.getElementById("bondCustomBonus")?.value) || 0);
   const manualRow = document.getElementById("bondManualRow"); if (manualRow) manualRow.style.display = source === "manual" ? "" : "none";
   const buffs = bondState.bondBuffs || {};
-  const moonPct = Math.max(0, Number(buffs.moonAmulet) || 0);
+  const amuletsList = Array.isArray(bondState.amulets) ? bondState.amulets : (Array.isArray(window.__mistState?.amulets) ? window.__mistState.amulets : []);
+  const hasMoonBond = amuletsList.some(a => {
+    const nm = String(a?.name || a || "").toLowerCase();
+    const stats = JSON.stringify(a?.stats || a?.mods || a?.passives || "").toLowerCase();
+    return nm.includes("moon") && (stats.includes("bond") || Boolean(a?.hasBondBonus));
+  });
+  const moonPct = hasMoonBond ? Math.max(0, Number(buffs.moonAmulet) || 0) : 0;
   const puppyPct = buffs.giftedPuppy ? 20 : 0;
   const reindeerPct = Math.max(0, Number(buffs.reindeerAntlers) || 0);
   const bpt = 10 * (1 + (custom + moonPct + puppyPct + reindeerPct) / 100);
