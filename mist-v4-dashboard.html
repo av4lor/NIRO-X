@@ -1150,7 +1150,7 @@ function wikiPageUrl(page) {
 }
 async function fetchWikiImage(title) {
   if (!title) return null;
-  const key = "wiki:" + title.toLowerCase();
+  const key = "wiki2:" + title.toLowerCase();
   if (imgCache[key]) return imgCache[key];
   if (wikiNeg.has(key)) return null;
   if (inFlightImg.has(key)) return inFlightImg.get(key);
@@ -1159,14 +1159,15 @@ async function fetchWikiImage(title) {
       let url = null;
       // 1) Exact file names only: "<Name>.png", "<Name> Icon.png", ... This avoids
       //    picking field/quest/audio files that only contain the word.
-      const exactTitles = WIKI_VARIANTS.map(v => "File:" + title + v[0]).join("|");
+      const names = [...new Set([title, title.replace(/\s+/g, "")])];
+      const exactTitles = names.flatMap(n => WIKI_VARIANTS.map(v => "File:" + n + v[0])).join("|");
       const exRes = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=imageinfo&iiprop=url&iiurlwidth=320&titles=${encodeURIComponent(exactTitles)}&format=json&origin=*`);
       const exData = await exRes.json();
       let best = null, bestScore = -1;
       for (const page of Object.values(exData?.query?.pages || {})) {
         const t = String(page.title || "").replace(/^File:/i, "").toLowerCase();
         for (const [suffix, score] of WIKI_VARIANTS) {
-          if (t === (title + suffix).toLowerCase() && score > bestScore && wikiPageUrl(page)) { best = page; bestScore = score; }
+          if (names.some(n => t === (n + suffix).toLowerCase()) && score > bestScore && wikiPageUrl(page)) { best = page; bestScore = score; }
         }
       }
       url = best ? wikiPageUrl(best) : null;
@@ -1215,7 +1216,7 @@ function attachImg(imgEl, opts = {}) {
     else if (kind === "field") queue.push(`/assets/fields/${encodeURIComponent(String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}.png`);
     else if (kind === "planter") queue.push(natro(name, "planter"));
     else if (kind === "buff") queue.push(natro(name, "buff"));
-    else if (kind === "item") queue.push(natro(name, "item"));
+    else if (kind === "item") { }
     else if (kind === "bee" || kind === "amulet") { /* wiki artwork is more accurate */ }
     else if (kind === "natro") queue.push(natro(name, "natro"));
     else if (!/\b(bee|amulet|field|patch|forest)\b/i.test(name)) queue.push(natro(name, "natro"));
@@ -2233,9 +2234,9 @@ initRecipes(); calcBond(); calcTickets(); drawCharts();
 /* ===== mist-v4 theme popup, overview, boot ===== */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const STAR_LIT_D="M32.00 6.80 L38.72 26.12 L58.88 25.28 L42.92 37.88 L48.80 57.20 L32.00 45.86 L15.20 57.20 L21.08 37.88 L5.12 25.28 L25.28 26.12 Z";const STAR_SHADE_D="M34.52 10.16 L41.24 29.48 L61.40 28.64 L45.44 41.24 L51.32 60.56 L34.52 49.22 L17.72 60.56 L23.60 41.24 L7.64 28.64 L27.80 29.48 Z";
+const STAR_LIT_D="M32.00 6.80 L38.72 26.12 L58.88 25.28 L42.92 37.88 L48.80 57.20 L32.00 45.86 L15.20 57.20 L21.08 37.88 L5.12 25.28 L25.28 26.12 Z";
 let starUid=0;
-function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/></svg>`}
+function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/></svg>`}
 function ribbons(w,h,n){let s=`<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="0"/><stop offset=".55" style="stop-color:var(--s1)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".05"/></linearGradient></defs><g class="rib" fill="none" stroke="url(#rbg)" stroke-width=".8">`;
 for(let k=0;k<n;k++){const o=k*2.6;s+=`<path opacity="${(.9-k/n*.6).toFixed(2)}" d="M-10 ${h*.72+o} C ${w*.25} ${h*.9+o*1.4} ${w*.5} ${h*.55+o} ${w+10} ${h*.18+o*.5}"/>`}return s+"</g>"}
 const POP_THEMES=[["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
