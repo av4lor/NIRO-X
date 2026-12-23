@@ -220,7 +220,8 @@
   .hex:hover { filter:brightness(1.12); z-index:2; }
   .hex .hex-in { position:absolute; inset:2px; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background: var(--hexc, #dcdce4); }
   .hex.gifted { background:#fff21f; }
-  .hex.gifted .hex-in { inset:4px; }
+  .hex.gifted .hex-in { inset:4px; box-shadow: inset 0 0 9px 3px rgba(255,242,31,.85); }
+  .hex-star { position:absolute; left:39px; top:3px; width:15px; height:15px; z-index:4; pointer-events:none; filter: drop-shadow(0 0 1px rgba(0,0,0,.9)); }
   .hex.empty { background:#17130a; opacity:.55; cursor:default; --hexc:#3a3216; }
   .hex-face { position:absolute; left:17px; top:10px; width:38px; height:38px; }
   .bee-tint { display:block; background:var(--facec, #111); -webkit-mask: var(--face) center / contain no-repeat; mask: var(--face) center / contain no-repeat; }
@@ -693,6 +694,10 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
       <img id="natroCard" alt="Graphs" hidden style="width:100%;display:block;border-radius:14px">
       <div id="natroEmpty" class="empty">Connect your Dashboard Key to see graphs.</div>
       <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
+    </div>
+    <div class="card">
+      <h3>Hive Balloon</h3>
+      <div id="balloonWrap"><div class="empty">Waiting for balloon data.</div></div>
     </div>
     <div class="card">
       <h3>Nectars</h3>
@@ -1322,6 +1327,7 @@ function renderState(s) {
   renderGuidingStar(s?.guidingStar || []);
   renderLogs(s?.logs || []);
   renderNectars(s?.nectars || {});
+  renderBalloon(s?.balloon);
   renderHive(s?.hive || []);
   renderOverview(s, hasData);
   drawCharts();
@@ -1404,6 +1410,25 @@ function renderLogs(logs) {
   if (!logs.length) { tb.innerHTML = `<tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>`; return; }
   tb.innerHTML = logs.slice(0, 40).map(l => `<tr><td class="mono">${l.ts ? new Date(l.ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : (l.time || "")}</td><td>${typeof l === "string" ? l : (l.msg || l.message || "")}</td></tr>`).join("");
 }
+let balloonClock = null;
+function renderBalloon(b) {
+  const wrap = document.getElementById("balloonWrap");
+  if (!wrap) return;
+  if (!b || typeof b !== "object") { balloonClock = null; wrap.innerHTML = `<div class="empty">Waiting for balloon data. Update the script to sync it.</div>`; return; }
+  balloonClock = { sec: Math.max(0, Number(b.blessingSeconds) || 0), at: Date.now() };
+  wrap.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>Balloon pollen</span><span class="mono" style="color:var(--am)">${b.owned ? fmt(b.pollen) : "No balloon"}</span></div>` +
+    `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-top:8px"><span>Balloon Blessing</span><span class="mono" id="balloonBless" style="color:var(--am)"></span></div>` +
+    `<div class="prog"><div id="balloonBlessBar" style="width:0%"></div></div>`;
+  tickBalloon();
+}
+function tickBalloon() {
+  const el = document.getElementById("balloonBless"), bar = document.getElementById("balloonBlessBar");
+  if (!el || !balloonClock) return;
+  const left = Math.max(0, balloonClock.sec - (Date.now() - balloonClock.at) / 1000);
+  el.textContent = left > 0 ? fmtTime(left) : "Inactive";
+  if (bar) bar.style.width = Math.min(100, (left / 3600) * 100).toFixed(1) + "%";
+}
+setInterval(tickBalloon, 1000);
 function renderNectars(nectars) {
   const wrap = document.getElementById("nectarWrap");
   const entries = Object.entries(nectars || {});
@@ -1412,11 +1437,12 @@ function renderNectars(nectars) {
   entries.forEach(([name, rawVal]) => {
     const val = typeof rawVal === "object" ? Number(rawVal.pct) || 0 : Number(rawVal) || 0;
     const pct = val > 100 ? Math.min(100, (val / 86400) * 100) : Math.max(0, Math.min(100, val));
+    const hrs = typeof rawVal === "object" && Number.isFinite(Number(rawVal.hours)) ? Number(rawVal.hours) : null;
     const div = document.createElement("div");
     div.className = "ring";
-    div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${Math.round(pct)}%</div>`;
+    div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${Math.round(pct)}%</div>${hrs != null ? `<div style="font-size:10px;color:var(--mu)">${hrs.toFixed(1)}h left</div>` : ""}`;
     attachImg(div.querySelector("img"), { name: name + " Nectar", kind: "nectar" });
-    bindTip(div, name + " Nectar", [`${Math.round(pct)}%`]);
+    bindTip(div, name + " Nectar", [`${Math.round(pct)}%`, hrs != null && `${hrs.toFixed(1)} hours left`].filter(Boolean));
     wrap.appendChild(div);
   });
 }
@@ -1451,15 +1477,145 @@ function attachFace(el, beeName) {
     el.style.setProperty("--face", `url("${url}")`);
     el.style.setProperty("--facec", beeFaceColor(beeName));
   };
-  probe.onerror = () => { el.classList.add("missing"); el.textContent = beeName.replace(/ Bee$/, ""); };
+  probe.onerror = async () => {
+    const textFallback = () => { el.classList.add("missing"); el.textContent = beeName.replace(/ Bee$/, ""); };
+    let w = null;
+    try { w = await fetchWikiImage(beeName.replace(/ Bee$/i, "") + " Bee"); } catch {}
+    if (!w) { textFallback(); return; }
+    const im = new Image();
+    im.alt = beeName;
+    im.style.cssText = "width:100%;height:100%;object-fit:contain;display:block";
+    im.onload = () => { el.textContent = ""; el.appendChild(im); el.dataset.faceSrc = w; };
+    im.onerror = textFallback;
+    im.src = w;
+  };
   probe.src = url;
 }
-function shareHive() {
-  const url = location.origin + location.pathname + "#hive";
-  const b = document.getElementById("hiveShareBtn");
-  const done = () => { if (b) { b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Share"; }, 1400); } };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(done); else done();
+function hexPathOn(g, x, y, w, h) {
+  g.beginPath();
+  g.moveTo(x + w * 0.25, y); g.lineTo(x + w * 0.75, y); g.lineTo(x + w, y + h / 2);
+  g.lineTo(x + w * 0.75, y + h); g.lineTo(x + w * 0.25, y + h); g.lineTo(x, y + h / 2); g.closePath();
 }
+function loadImgForCanvas(url, cors) {
+  return new Promise((resolve) => {
+    const im = new Image();
+    if (cors) im.crossOrigin = "anonymous";
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = url;
+  });
+}
+async function renderHivePng(colEls) {
+  const HW = 72, HH = 62, GAP = 4, STEP = 58, RAISE = 33, PAD = 28, HEAD = 64, SC = 2;
+  const cols = colEls.map(c => ({ raised: c.classList.contains("raised"), hexes: Array.from(c.children).filter(e => e.classList.contains("hex")) }));
+  const tallest = Math.max(...cols.map(c => c.hexes.length));
+  const boardH = tallest * HH + (tallest - 1) * GAP + RAISE;
+  const boardW = (cols.length - 1) * STEP + HW;
+  const W = boardW + PAD * 2, H = boardH + PAD * 2 + HEAD;
+  const cv = document.createElement("canvas");
+  cv.width = W * SC; cv.height = H * SC;
+  const g = cv.getContext("2d");
+  g.scale(SC, SC);
+  g.fillStyle = "#0a0a08"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#2a2309"; g.fillRect(10, HEAD - 6, W - 20, H - HEAD - 4);
+  const beeCount = cols.reduce((n, c) => n + c.hexes.filter(h => !h.classList.contains("empty")).length, 0);
+  g.fillStyle = "#ffffff"; g.font = "800 24px system-ui, sans-serif"; g.textBaseline = "alphabetic";
+  g.fillText("Hive Layout", 20, 32);
+  g.fillStyle = "#b9b29c"; g.font = "600 13px system-ui, sans-serif";
+  g.fillText(`${currentState?.username || "Your hive"} · ${beeCount} bees`, 20, 52);
+  const jobs = [];
+  cols.forEach((col, ci) => {
+    const n = col.hexes.length;
+    const bottom = PAD + HEAD + boardH - (col.raised ? RAISE : 0);
+    col.hexes.forEach((hex, k) => {
+      const x = PAD + ci * STEP, y = bottom - HH - (n - 1 - k) * (HH + GAP);
+      jobs.push(drawHexOnCanvas(g, hex, x, y, HW, HH));
+    });
+  });
+  await Promise.all(jobs);
+  return await new Promise((resolve, reject) => cv.toBlob(b => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png"));
+}
+async function drawHexOnCanvas(g, hex, x, y, w, h) {
+  const empty = hex.classList.contains("empty");
+  const gifted = hex.dataset.gifted === "1";
+  const inset = gifted ? 4 : 2;
+  g.save();
+  g.globalAlpha = empty ? 0.55 : 1;
+  hexPathOn(g, x, y, w, h); g.fillStyle = gifted ? "#fff21f" : "#17130a"; g.fill();
+  hexPathOn(g, x + inset, y + inset, w - inset * 2, h - inset * 2);
+  g.fillStyle = empty ? "#3a3216" : (hex.dataset.hexc || "#dcdce4"); g.fill();
+  if (gifted) {
+    g.save(); g.clip();
+    g.strokeStyle = "rgba(255,242,31,.6)"; g.lineWidth = 9; g.stroke();
+    g.restore();
+  }
+  g.restore();
+  if (empty) return;
+  const face = hex.querySelector(".hex-face");
+  let drawn = false;
+  if (face && face.classList.contains("bee-tint")) {
+    const m = /url\("?([^")]+)"?\)/.exec(face.style.getPropertyValue("--face") || "");
+    const im = m ? await loadImgForCanvas(m[1], false) : null;
+    if (im) {
+      const t = document.createElement("canvas"); t.width = 76; t.height = 76;
+      const tg = t.getContext("2d");
+      const r = Math.min(76 / im.width, 76 / im.height);
+      tg.drawImage(im, (76 - im.width * r) / 2, (76 - im.height * r) / 2, im.width * r, im.height * r);
+      tg.globalCompositeOperation = "source-in";
+      tg.fillStyle = face.style.getPropertyValue("--facec") || "#111"; tg.fillRect(0, 0, 76, 76);
+      g.drawImage(t, x + 17, y + 10, 38, 38);
+      drawn = true;
+    }
+  } else if (face && face.dataset.faceSrc) {
+    const im = await loadImgForCanvas(face.dataset.faceSrc, true);
+    if (im) {
+      const r = Math.min(38 / im.width, 38 / im.height);
+      g.drawImage(im, x + 17 + (38 - im.width * r) / 2, y + 10 + (38 - im.height * r) / 2, im.width * r, im.height * r);
+      drawn = true;
+    }
+  }
+  if (!drawn && face) {
+    g.fillStyle = "#111"; g.font = "800 10px system-ui, sans-serif"; g.textAlign = "center";
+    g.fillText((face.textContent || "").slice(0, 10), x + w / 2, y + 32); g.textAlign = "left";
+  }
+  g.font = "900 14px system-ui, sans-serif"; g.textBaseline = "alphabetic";
+  g.lineWidth = 3; g.strokeStyle = "#000"; g.strokeText(hex.dataset.level || "", x + 13, y + h - 6);
+  g.fillStyle = "#fff"; g.fillText(hex.dataset.level || "", x + 13, y + h - 6);
+  if (gifted) {
+    const cx = x + 39 + 7.5, cy = y + 3 + 7.5;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? 7.5 : 3.2, a = -Math.PI / 2 + i * Math.PI / 5;
+      g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    g.closePath(); g.fillStyle = "#ffe600"; g.fill(); g.lineWidth = 1; g.strokeStyle = "#7a5b00"; g.stroke();
+  }
+}
+async function shareHive() {
+  const btn = document.getElementById("hiveShareBtn");
+  const say = (t) => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = "Share"; }, 1800); } };
+  const cols = Array.from(document.querySelectorAll("#hiveGridWrap .hive-col"));
+  if (!cols.length) { say("No hive yet"); return; }
+  if (btn) btn.textContent = "Rendering...";
+  try {
+    const blob = await renderHivePng(cols);
+    const fname = String(currentState?.username || "hive").replace(/[^A-Za-z0-9_-]/g, "") + "-hive-layout.png";
+    const file = new File([blob], fname, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Hive Layout" }); say("Shared"); return; }
+      catch (e) { if (e && e.name === "AbortError") { say("Share"); return; } }
+    }
+    if (navigator.clipboard && window.ClipboardItem) {
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); say("Image copied"); return; } catch {}
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say("Saved PNG");
+  } catch { say("Share failed"); }
+}
+const STAR_SVG = '<svg class="hex-star" viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2l7.2-.8z" fill="#ffe600" stroke="#7a5b00" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 function renderHive(hive) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta"), comp = document.getElementById("hiveComposition");
   const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
@@ -1508,7 +1664,8 @@ function renderHive(hive) {
       const gifted = b.gifted === true || b.gifted === "true";
       const d = document.createElement("div"); d.className = "hex" + (gifted ? " gifted" : "");
       d.style.setProperty("--hexc", hiveBeeColor(wikiName));
-      d.innerHTML = `<div class="hex-in"></div><span class="hex-face"></span><span class="hex-lv">${level}</span>`;
+      d.dataset.hexc = hiveBeeColor(wikiName); d.dataset.level = String(level); d.dataset.gifted = gifted ? "1" : "";
+      d.innerHTML = `<div class="hex-in"></div><span class="hex-face"></span><span class="hex-lv">${level}</span>` + (gifted ? STAR_SVG : "");
       attachFace(d.querySelector(".hex-face"), wikiName);
       bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
       col.appendChild(d);

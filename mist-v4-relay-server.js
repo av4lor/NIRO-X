@@ -41,34 +41,92 @@ function countNatroIcons() {
   try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
 }
 
-// Downloads Natro Macro's embedded PNG icons from GitHub and caches them in ./assets/natro.
-async function syncNatroAssets() {
-  if (natroState.status === "loading") return;
-  natroState = { status: "loading", icons: countNatroIcons(), error: null };
+// Downloads Natro Macro's embedded PNG icons and caches them in ./assets/natro.
+// The icons are what fill the item / planter / buff / nectar boxes in the graph image and the dashboard.
+// Render's free disk is wiped on every restart, so this runs at boot and the graph waits for it.
+let natroPromise = null;
+let natroLastTry = 0;
+const NATRO_MIN_ICONS = 300;
+
+async function listNatroBitmapFiles() {
   try {
-    fs.mkdirSync(NATRO_DIR, { recursive: true });
     const repo = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}`));
     const branch = repo.default_branch || "main";
     const tree = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}/git/trees/${branch}?recursive=1`));
     const files = (tree.tree || []).map((e) => e.path).filter((p) => /^nm_image_assets\/[^/]+\/bitmaps\.ahk$/.test(p));
-    if (!files.length) throw new Error("No bitmap files found in " + NATRO_REPO);
-    for (const f of files) {
-      const txt = await httpGetText(`https://raw.githubusercontent.com/${NATRO_REPO}/${branch}/${f}`);
-      const pat = /(bitmaps\["([A-Za-z0-9_]+)"\]|(pBM[A-Za-z0-9_]+))\s*:=\s*Gdip_BitmapFromBase64\("([A-Za-z0-9+\/=]+)"\)/g;
-      for (const m of txt.matchAll(pat)) {
-        const name = m[2] || m[3];
-        const file = path.join(NATRO_DIR, name + ".png");
-        if (fs.existsSync(file)) continue;
-        const data = Buffer.from(m[4], "base64");
-        if (data.subarray(0, 8).equals(PNG_SIG)) fs.writeFileSync(file, data);
-      }
-    }
-    natroState = { status: "ready", icons: countNatroIcons(), error: null };
-    console.log(`Natro icons ready: ${natroState.icons}`);
+    if (files.length) return { branch, files };
   } catch (e) {
-    natroState = { status: "error", icons: countNatroIcons(), error: String(e.message || e) };
-    console.log("Natro icon sync failed: " + natroState.error);
+    console.log("GitHub file list failed (" + String(e.message || e) + "), trying jsDelivr");
   }
+  // GitHub's anonymous API allows only 60 requests an hour; jsDelivr has no such limit.
+  const flat = JSON.parse(await httpGetText(`https://data.jsdelivr.com/v1/package/gh/${NATRO_REPO}@main/flat`));
+  const files = (flat.files || []).map((f) => String(f.name || "").replace(/^\//, "")).filter((p) => /^nm_image_assets\/[^/]+\/bitmaps\.ahk$/.test(p));
+  if (!files.length) throw new Error("No bitmap files found in " + NATRO_REPO);
+  return { branch: "main", files };
+}
+
+async function fetchNatroBitmapFile(branch, f) {
+  const urls = [
+    `https://raw.githubusercontent.com/${NATRO_REPO}/${branch}/${f}`,
+    `https://cdn.jsdelivr.net/gh/${NATRO_REPO}@${branch}/${f}`,
+  ];
+  let lastErr = null;
+  for (const url of urls) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { return await httpGetText(url); } catch (e) { lastErr = e; }
+    }
+  }
+  throw lastErr || new Error("download failed: " + f);
+}
+
+function syncNatroAssets() {
+  if (natroPromise) return natroPromise;
+  natroLastTry = Date.now();
+  natroState = { status: "loading", icons: countNatroIcons(), error: null };
+  natroPromise = (async () => {
+    try {
+      fs.mkdirSync(NATRO_DIR, { recursive: true });
+      const { branch, files } = await listNatroBitmapFiles();
+      let failed = 0;
+      const pat = /(bitmaps\["([A-Za-z0-9_]+)"\]|(pBM[A-Za-z0-9_]+))\s*:=\s*Gdip_BitmapFromBase64\("([A-Za-z0-9+\/=]+)"\)/g;
+      for (const f of files) {
+        try {
+          const txt = await fetchNatroBitmapFile(branch, f);
+          for (const m of txt.matchAll(pat)) {
+            const name = m[2] || m[3];
+            const file = path.join(NATRO_DIR, name + ".png");
+            if (fs.existsSync(file)) continue;
+            const data = Buffer.from(m[4], "base64");
+            if (data.subarray(0, 8).equals(PNG_SIG)) fs.writeFileSync(file, data);
+          }
+        } catch (e) { failed++; console.log("Natro file skipped (" + f + "): " + String(e.message || e)); }
+      }
+      natroIndex = null; // let the dashboard asset lookup see the new files at once
+      natroState = { status: "ready", icons: countNatroIcons(), error: failed ? failed + " bitmap files failed" : null };
+      console.log(`Natro icons ready: ${natroState.icons}`);
+    } catch (e) {
+      natroState = { status: "error", icons: countNatroIcons(), error: String(e.message || e) };
+      console.log("Natro icon sync failed: " + natroState.error);
+    } finally {
+      natroPromise = null;
+    }
+  })();
+  return natroPromise;
+}
+
+// Starts a sync only when icons are missing, and not more than once every 5 minutes after a failure.
+function ensureNatroAssets() {
+  if (natroPromise) return natroPromise;
+  if (countNatroIcons() >= NATRO_MIN_ICONS) return null;
+  if (Date.now() - natroLastTry < 5 * 60 * 1000) return null;
+  return syncNatroAssets();
+}
+
+// Lets a graph wait (up to maxMs) for a running download so its icons are not empty boxes.
+async function waitForNatro(maxMs) {
+  const p = ensureNatroAssets() || natroPromise;
+  if (!p) return;
+  await Promise.race([p, new Promise((r) => setTimeout(r, maxMs))]);
 }
 
 function blankState() {
@@ -586,6 +644,7 @@ const server = http.createServer(async (req, res) => {
     } else {
       const tzParam = new URL(req.url, "http://localhost").searchParams.get("tz");
       if (tzParam !== null && Math.abs(Number(tzParam)) <= 840) state.tzOffset = Number(tzParam);
+      await waitForNatro(25000);
       if (report && report.graphs) {
         try { png = await report.graphs(state); } catch (e) { console.log("report render failed: " + (e && e.message)); png = null; }
       }
@@ -761,5 +820,5 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 70000;
 server.listen(PORT, () => {
   console.log(`mist-v4 Dashboard running on http://localhost:${PORT}`);
-  if (countNatroIcons() < 600) syncNatroAssets();
+  ensureNatroAssets();
 });

@@ -84,7 +84,7 @@ function pngSize(file) {
 }
 function refreshIconIndex(force) {
   const now = Date.now();
-  if (!force && iconIndex && now - iconIndexAt < 30000) return iconIndex;
+  if (!force && iconIndex && iconIndex.size && now - iconIndexAt < 30000) return iconIndex; // an empty index is re-read, so icons appear once the download finishes
   const map = new Map();
   try {
     for (const f of fs.readdirSync(NATRO_DIR)) {
