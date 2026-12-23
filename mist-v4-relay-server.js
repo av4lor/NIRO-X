@@ -546,6 +546,47 @@ function openStream(req, res, key) {
   });
 }
 
+const remotes = new Map();
+const remoteFails = new Map();
+const REMOTE_ONLINE_MS = 10000;
+const COMMAND_TTL_MS = 30000;
+
+function remoteFor(key) {
+  if (!remotes.has(key)) remotes.set(key, { controls: null, rev: 0, lastPoll: 0, queue: [], results: [] });
+  return remotes.get(key);
+}
+
+function clientIp(req) {
+  const list = String(req.headers["x-forwarded-for"] || "").split(",");
+  return list[list.length - 1].trim() || (req.socket && req.socket.remoteAddress) || "?";
+}
+
+function remoteBlocked(req) {
+  const f = remoteFails.get(clientIp(req));
+  return !!f && Date.now() - f.since < 60000 && f.count >= 30;
+}
+
+function remoteFail(req) {
+  const ip = clientIp(req);
+  let f = remoteFails.get(ip);
+  if (!f || Date.now() - f.since >= 60000) f = { since: Date.now(), count: 0 };
+  f.count += 1;
+  if (remoteFails.size > 5000) remoteFails.clear();
+  remoteFails.set(ip, f);
+}
+
+function liveQueue(remote) {
+  const now = Date.now();
+  const keep = [];
+  for (const c of remote.queue) {
+    if (now - c.at < COMMAND_TTL_MS) keep.push(c);
+    else remote.results.push({ id: c.id, ok: false, error: "script did not pick it up" });
+  }
+  remote.queue = keep;
+  remote.results = remote.results.slice(-40);
+  return keep;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.socket && req.socket.setNoDelay) req.socket.setNoDelay(true);
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
@@ -736,6 +777,56 @@ const server = http.createServer(async (req, res) => {
     const st = userStates[key];
     const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
     return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
+  }
+
+  if (pathname.startsWith("/api/remote")) {
+    if (remoteBlocked(req)) return sendJson(res, 429, { error: "Too many bad keys, wait a minute" });
+
+    if (pathname === "/api/remote/poll" && req.method === "POST") {
+      const data = await readBody(req);
+      const key = getKeyFromReq(req, fullUrl, data);
+      if (!isValidKeyFormat(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
+      const remote = remoteFor(key);
+      remote.lastPoll = Date.now();
+      if (Array.isArray(data.controls)) { remote.controls = data.controls.slice(0, 1500); remote.rev += 1; }
+      for (const ack of Array.isArray(data.acks) ? data.acks : []) {
+        remote.queue = remote.queue.filter((c) => c.id !== ack.id);
+        remote.results.push({ id: String(ack.id), ok: ack.ok === true, error: ack.error ? String(ack.error).slice(0, 120) : "" });
+      }
+      const commands = liveQueue(remote).map(({ at, ...c }) => c);
+      return sendJson(res, 200, { commands, wantControls: !remote.controls });
+    }
+
+    const body = req.method === "POST" ? await readBody(req) : null;
+    const key = getKeyFromReq(req, fullUrl, body);
+    if (!isValidKeyFormat(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
+    const remote = remotes.get(key);
+    if (!remote) {
+      if (!userStates[key]) remoteFail(req);
+      if (req.method === "GET") return sendJson(res, 200, { online: false, rev: 0, controls: null, results: [], pending: [] });
+      return sendJson(res, 409, { error: "Script is not connected" });
+    }
+    const online = Date.now() - remote.lastPoll < REMOTE_ONLINE_MS;
+
+    if (pathname === "/api/remote" && req.method === "GET") {
+      const pending = liveQueue(remote).map((c) => c.id);
+      const since = Number(fullUrl.searchParams.get("rev") || -1);
+      return sendJson(res, 200, { online, rev: remote.rev, controls: since === remote.rev ? undefined : remote.controls, results: remote.results, pending });
+    }
+
+    if (pathname === "/api/remote/command" && req.method === "POST") {
+      if (!online) return sendJson(res, 409, { error: "Script is not connected" });
+      const target = typeof body.target === "string" ? body.target.slice(0, 300) : "";
+      const control = target && (remote.controls || []).find((c) => c.id === target);
+      if (!control) return sendJson(res, 400, { error: "Unknown control" });
+      if (JSON.stringify(body.value === undefined ? null : body.value).length > 4000) return sendJson(res, 413, { error: "Value too large" });
+      if (liveQueue(remote).length >= 100) return sendJson(res, 429, { error: "Too many queued changes" });
+      const cmd = { id: crypto.randomBytes(8).toString("hex"), target, value: body.value, at: Date.now() };
+      if (control.path) cmd.path = control.path;
+      remote.queue.push(cmd);
+      return sendJson(res, 200, { ok: true, id: cmd.id });
+    }
+    return sendJson(res, 404, { error: "Not found" });
   }
 
   if ((pathname === "/api/sync" || pathname === "/sync") && req.method === "POST") {

@@ -544,6 +544,22 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
 @keyframes bootRing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(4.2);opacity:0}}
 </style>
 <link rel="icon" href="">
+<style>
+.rm-bar{display:flex;flex-direction:column;gap:10px}
+#rmTabs{display:flex;flex-wrap:wrap;gap:6px}
+#rmStatus{font-weight:400}
+#rmMsg{font-size:12px;color:var(--mu);min-height:18px;margin-top:6px}
+#rmBody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-top:12px;align-items:start}
+#rmBody .card:hover{transform:none}
+.rm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--mu) 18%,transparent);font-size:12.5px}
+.rm-row>span{min-width:0;overflow-wrap:anywhere}
+.rm-row input[type=text],.rm-row input[type=number],.rm-row input[type=password],.rm-row select{width:150px;max-width:50%;min-height:32px}
+.rm-row input[type=checkbox]{width:20px;height:20px;flex:none}
+.rm-chips{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0 8px}
+#rmBody .rm-chips .chip.on{background:var(--tx)!important;color:var(--bg0,#111)!important}
+#rmSearch{width:100%;box-sizing:border-box;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--mu) 35%,transparent);background:transparent;color:var(--tx)}
+.rm-order div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0}
+</style>
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
@@ -559,6 +575,7 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
         <button class="nav-btn" onclick="go('session', this)">Session</button>
         <button class="nav-btn" onclick="go('graphs', this)">Macro Graphs</button>
         <button class="nav-btn" onclick="go('hive', this)">Hive Layout</button>
+        <button class="nav-btn" onclick="go('remote', this)">Remote</button>
         <div class="nav-lbl">Calculators</div>
         <button class="nav-btn" onclick="go('bond', this)">Bond Calculator</button>
         <button class="nav-btn" onclick="go('recipe', this)">Recipe Calculator</button>
@@ -805,6 +822,15 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
       </div>
       <div class="result-box" id="tkOut"></div>
     </div>
+  </section>
+
+  <section class="page" id="page-remote">
+    <div class="card">
+      <h3>Remote <span id="rmStatus">Waiting for your script</span></h3>
+      <div class="rm-bar"><input id="rmSearch" type="search" placeholder="Search settings" aria-label="Search settings"><div id="rmTabs"></div></div>
+      <div id="rmMsg" aria-live="polite"></div>
+    </div>
+    <div id="rmBody"></div>
   </section>
 
   <section class="page" id="page-apikey">
@@ -1258,7 +1284,7 @@ function go(id, btn) {
   selectedPage.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
-  const names = { home: "Home", session: "Session", graphs: "Macro Graphs", hive: "Hive Layout", bond: "Bond Calculator", recipe: "Recipe Calculator", ticket: "Ticket Shop", apikey: "Dashboard Key" };
+  const names = { home: "Home", session: "Session", graphs: "Macro Graphs", hive: "Hive Layout", remote: "Remote", bond: "Bond Calculator", recipe: "Recipe Calculator", ticket: "Ticket Shop", apikey: "Dashboard Key" };
   document.getElementById("pmLabel").textContent = names[id] || id;
   document.getElementById("pageTitle").textContent = names[id] || id;
   document.getElementById("pmList").classList.remove("open");
@@ -2028,6 +2054,122 @@ setInterval(fetchLiveState, 5000);
     clearTimeout(pending);
     pending = setTimeout(fetchLiveState, 60);
   });
+})();
+</script>
+<script>
+(function(){
+  let controls = [], rev = -1, online = false, tab = null, busy = false, lastKey = "";
+  const waiting = new Map();
+  const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+  const msg = (t) => { document.getElementById("rmMsg").textContent = t; };
+  const pageNames = { general:"General", home:"Home", farm:"Farming", combat:"Combat", quest:"Quests", plant:"Planters", toys:"Toys", hive:"Hive", rbc:"RBC", config:"Config", webhook:"Dashboard", debug:"Debug", prio:"Priorities", stats:"Stats", console:"Console", advanced:"All settings" };
+
+  async function send(c, value) {
+    try {
+      const r = await fetch("/api/remote/command", { method:"POST", headers:{ "Content-Type":"application/json", "x-api-key":getApiKey() }, body:JSON.stringify({ target:c.id, value }) });
+      const d = await r.json();
+      if (!r.ok) { msg(d.error || "Change failed"); rev = -1; return; }
+      waiting.set(d.id, c.label);
+      msg("Sending " + c.label + "…");
+    } catch { msg("Could not reach the relay"); rev = -1; }
+  }
+
+  function row(c) {
+    const label = el("span", { textContent:c.label });
+    if (c.type === "toggle") {
+      const i = el("input", { type:"checkbox", checked:c.value === true, onchange:() => { c.value = i.checked; send(c, i.checked); } });
+      i.setAttribute("aria-label", c.label);
+      return el("label", { className:"rm-row" }, label, i);
+    }
+    if (c.type === "number") {
+      const i = el("input", { type:"number", value:c.value, step:c.step || "any", onchange:() => { const v = Number(i.value); if (i.value === "" || !Number.isFinite(v)) return; c.value = v; send(c, v); } });
+      if (c.min !== undefined) { i.min = c.min; i.max = c.max; }
+      return el("label", { className:"rm-row" }, el("span", { textContent:c.label + (c.min !== undefined ? ` (${c.min}–${c.max}${c.suffix || ""})` : "") }), i);
+    }
+    if (c.type === "select") {
+      const s = el("select", { onchange:() => { c.value = s.value; send(c, s.value); } });
+      for (const o of c.options || []) s.append(el("option", { value:o, textContent:o }));
+      s.value = c.value;
+      return el("label", { className:"rm-row" }, label, s);
+    }
+    if (c.type === "text") {
+      const i = el("input", { type:c.secret ? "password" : "text", value:c.value || "", placeholder:c.secret ? (c.isSet ? "Saved (type to replace)" : "Not set") : "", onchange:() => { if (c.secret && !i.value) return; send(c, i.value); if (!c.secret) c.value = i.value; } });
+      return el("label", { className:"rm-row" }, label, i);
+    }
+    if (c.type === "action") {
+      return el("div", { className:"rm-row" }, label, el("button", { className:"chip", textContent:c.button || "Run", onclick:() => send(c) }));
+    }
+    if (c.type === "multi") {
+      const box = el("div", { className:"rm-chips" });
+      const on = new Set(c.value || []);
+      for (const o of c.options || []) {
+        const b = el("button", { className:"chip" + (on.has(o) ? " on" : ""), textContent:o });
+        b.setAttribute("aria-pressed", on.has(o));
+        b.onclick = () => { const v = !on.has(o); v ? on.add(o) : on.delete(o); c.value = [...on]; b.classList.toggle("on", v); b.setAttribute("aria-pressed", v); send(c, { item:o, on:v }); };
+        box.append(b);
+      }
+      return el("div", {}, el("div", { textContent:c.label, style:"font-size:12.5px;padding-top:7px" }), box);
+    }
+    if (c.type === "order") {
+      const box = el("div", { className:"rm-order" });
+      const draw = () => {
+        box.replaceChildren();
+        c.value.forEach((name, i) => {
+          const move = (j) => { if (j < 0 || j >= c.value.length) return; [c.value[i], c.value[j]] = [c.value[j], c.value[i]]; draw(); send(c, c.value); };
+          box.append(el("div", {}, el("span", { textContent:`${i + 1}. ${name}` }), el("span", {}, el("button", { className:"chip", textContent:"↑", onclick:() => move(i - 1) }), el("button", { className:"chip", textContent:"↓", onclick:() => move(i + 1) }))));
+        });
+      };
+      draw();
+      return el("details", { style:"padding:6px 0;font-size:12.5px" }, el("summary", { textContent:c.label }), box);
+    }
+    return el("div");
+  }
+
+  function render() {
+    const body = document.getElementById("rmBody"), tabs = document.getElementById("rmTabs");
+    const q = document.getElementById("rmSearch").value.trim().toLowerCase();
+    const pages = [...new Set(controls.map((c) => c.page))].sort((a, b) => (a === "advanced") - (b === "advanced"));
+    if (!pages.includes(tab)) tab = pages[0];
+    tabs.replaceChildren(...pages.map((p) => el("button", { className:"chip" + (p === tab && !q ? " prim" : ""), textContent:pageNames[p] || p, onclick:() => { tab = p; document.getElementById("rmSearch").value = ""; render(); } })));
+    const shown = controls.filter((c) => q ? (c.label + " " + c.card).toLowerCase().includes(q) : c.page === tab);
+    const cards = new Map();
+    for (const c of shown.slice(0, 300)) {
+      const title = q ? `${pageNames[c.page] || c.page} · ${c.card}` : c.card;
+      if (!cards.has(title)) cards.set(title, el("div", { className:"card" }, el("h3", { textContent:title })));
+      cards.get(title).append(row(c));
+    }
+    body.replaceChildren(...cards.values());
+  }
+
+  async function poll() {
+    const page = document.getElementById("page-remote");
+    if (busy || !page.classList.contains("active") || document.hidden || location.protocol === "file:") return;
+    const key = getApiKey(), status = document.getElementById("rmStatus");
+    if (key !== lastKey) { lastKey = key; rev = -1; controls = []; waiting.clear(); render(); }
+    if (!key) { status.textContent = "Generate a Dashboard Key first"; return; }
+    busy = true;
+    try {
+      const r = await fetch("/api/remote?rev=" + rev, { headers:{ "x-api-key":key } });
+      const d = await r.json();
+      if (!r.ok) { status.textContent = d.error || "Relay error " + r.status; return; }
+      online = d.online;
+      status.textContent = online ? "Connected to your script" : "Script offline";
+      document.getElementById("rmBody").style.opacity = online ? 1 : 0.5;
+      for (const res of d.results || []) {
+        if (!waiting.has(res.id)) continue;
+        msg(res.ok ? waiting.get(res.id) + " applied" : waiting.get(res.id) + " failed: " + res.error);
+        if (!res.ok) rev = -1;
+        waiting.delete(res.id);
+      }
+      const typing = page.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox" && document.activeElement.id !== "rmSearch";
+      if (d.controls && !typing && !waiting.size) { controls = d.controls; rev = d.rev; render(); }
+      else if (d.rev === 0) { controls = []; rev = -1; render(); }
+    } catch { status.textContent = "Could not reach the relay"; }
+    finally { busy = false; }
+  }
+
+  document.getElementById("rmSearch").addEventListener("input", render);
+  setInterval(poll, 1500);
 })();
 </script>
 </body>
