@@ -192,7 +192,7 @@
   .ovc h4 { margin: 0 0 10px; font-size: 13.5px; font-weight: 600; color: var(--mu); display: flex; justify-content: space-between; }
   .ovc b.n { font-size: 30px; font-weight: 600; letter-spacing: -1px; color: var(--hi); font-variant-numeric: tabular-nums; }
   .ovc canvas { width: 100%; height: 150px; display: block; }
-  .ring-big { width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(var(--ac) calc(var(--p)*1%), var(--c3) 0); display: grid; place-items: center; }
+  .ring-big { width: 96px; height: 96px; flex: 0 0 96px; aspect-ratio: 1 / 1; border-radius: 50%; background: conic-gradient(var(--ac) calc(var(--p)*1%), var(--c3) 0); display: grid; place-items: center; }
   .ring-big span { width: 76px; height: 76px; border-radius: 50%; background: var(--pn); display: grid; place-items: center; font-weight: 600; }
 
   /* Session split */
@@ -229,7 +229,7 @@
   .amulet-card {
     background: color-mix(in srgb, var(--c1) 92%, #000); border: 1px solid var(--bd); border-radius: 13px;
     padding: 14px 15px; display: flex; flex-direction: column; gap: 10px;
-    transition: border-color .2s, transform .2s;
+    transition: border-color .2s, transform .2s; cursor: pointer; user-select: none;
   }
   .amulet-card:hover { border-color: var(--ln); transform: translateY(-2px); }
   .amulet-head { display: flex; align-items: center; gap: 10px; }
@@ -240,7 +240,10 @@
   }
   .amulet-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
   .amulet-title { font-size: 13.5px; font-weight: 700; color: var(--hi); line-height: 1.25; }
-  .amulet-body { border-top: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+  .amulet-body { border-top: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); padding-top: 9px; display: none; flex-direction: column; gap: 6px; }
+  .amulet-card.open .amulet-body { display: flex; }
+  .amulet-chev { margin-left: auto; color: var(--mu); font-size: 12px; transition: transform .2s; }
+  .amulet-card.open .amulet-chev { transform: rotate(180deg); }
   .amulet-passive { text-align: center; font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 3px; letter-spacing: .2px; }
   .amulet-stat { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
   .amulet-stat span { color: var(--mu); }
@@ -1250,6 +1253,7 @@ function parseAmuletStat(entry) {
   return [s, ""];
 }
 
+const OPEN_AMULETS = new Set();
 function renderAmuletsInto(wrapId, amulets) {
   const wrap = document.getElementById(wrapId);
   if (!wrap) return;
@@ -1261,47 +1265,62 @@ function renderAmuletsInto(wrapId, amulets) {
   grid.className = "amulets-grid";
   amulets.forEach(am => {
     const item = typeof am === "string" ? { name: am } : am;
-    const name = item.name || "Amulet";
-    const tier = item.tier || (name.split(" ")[0] in TIER_COLORS ? name.split(" ")[0] : (name.includes("King Beetle") ? "King Beetle" : name.includes("Stick Bug") ? "Stick Bug" : name.includes("Moon") ? "Moon" : ""));
+    const kind = String(item.name || "Amulet");
+    const tier = String(item.tier || "").trim();
+    const title = tier && !kind.toLowerCase().startsWith(tier.toLowerCase()) ? `${tier} ${kind}` : kind;
+    const stats = Array.isArray(item.stats) ? item.stats : [];
+    const passives = Array.isArray(item.passives) ? item.passives : (item.passive ? [item.passive] : []);
     const card = document.createElement("div");
     card.className = "amulet-card";
+    card.dataset.key = title;
     card.style.setProperty("--ac-tier", TIER_COLORS[tier] || "var(--am)");
+    if (OPEN_AMULETS.has(title)) card.classList.add("open");
 
     const head = document.createElement("div");
     head.className = "amulet-head";
     const ico = document.createElement("div");
     ico.className = "amulet-ico";
     const img = document.createElement("img");
-    attachImg(img, { name, kind: "amulet", assetId: item.assetId || item.iconId, url: item.iconUrl || item.image });
+    img.alt = title;
+    img.src = "/assets/sprites/ssa.png";
     ico.appendChild(img);
-    const title = document.createElement("div");
-    title.className = "amulet-title";
-    title.textContent = name;
-    head.append(ico, title);
+    const titleEl = document.createElement("div");
+    titleEl.className = "amulet-title";
+    titleEl.textContent = title;
+    const chev = document.createElement("span");
+    chev.className = "amulet-chev";
+    chev.textContent = "\u25BE";
+    head.append(ico, titleEl, chev);
     card.appendChild(head);
 
-    const stats = Array.isArray(item.stats) ? item.stats : [];
-    const passives = Array.isArray(item.passives) ? item.passives : (item.passive ? [item.passive] : []);
-    if (passives.length || stats.length) {
-      const body = document.createElement("div");
-      body.className = "amulet-body";
-      passives.forEach(p => {
-        const pd = document.createElement("div");
-        pd.className = "amulet-passive";
-        pd.textContent = "★ " + String(p);
-        body.appendChild(pd);
-      });
-      stats.forEach(st => {
-        const [lbl, val] = parseAmuletStat(st);
-        const row = document.createElement("div");
-        row.className = "amulet-stat";
-        const sp = document.createElement("span"); sp.textContent = lbl;
-        const b = document.createElement("b"); b.textContent = val;
-        row.append(sp, b);
-        body.appendChild(row);
-      });
-      card.appendChild(body);
+    const body = document.createElement("div");
+    body.className = "amulet-body";
+    passives.forEach(p => {
+      const pd = document.createElement("div");
+      pd.className = "amulet-passive";
+      pd.textContent = "\u2605 " + String(p);
+      body.appendChild(pd);
+    });
+    stats.forEach(st => {
+      const [lbl, val] = parseAmuletStat(st);
+      const row = document.createElement("div");
+      row.className = "amulet-stat";
+      const sp = document.createElement("span"); sp.textContent = lbl;
+      const b = document.createElement("b"); b.textContent = val;
+      row.append(sp, b);
+      body.appendChild(row);
+    });
+    if (!passives.length && !stats.length) {
+      const none = document.createElement("div");
+      none.className = "amulet-stat";
+      const sp = document.createElement("span"); sp.textContent = "No stats reported";
+      none.appendChild(sp);
+      body.appendChild(none);
     }
+    card.appendChild(body);
+    card.addEventListener("click", () => {
+      if (card.classList.toggle("open")) OPEN_AMULETS.add(title); else OPEN_AMULETS.delete(title);
+    });
     grid.appendChild(card);
   });
   wrap.replaceChildren(grid);
@@ -1327,7 +1346,7 @@ function renderBlenderInto(wrapId, bl) {
   const ico = document.createElement("div");
   ico.className = "blender-ico";
   const img = document.createElement("img");
-  attachImg(img, { name: bl.item, kind: "item", assetId: bl.assetId, url: bl.iconUrl });
+  img.alt = "Blender"; img.src = "/assets/sprites/blender.png";
   ico.appendChild(img);
   const meta = document.createElement("div");
   meta.className = "blender-meta";
