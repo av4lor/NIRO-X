@@ -1245,7 +1245,10 @@ function renderAmuletsInto(wrapId, amulets) {
     const ico = document.createElement("div");
     ico.className = "amulet-ico";
     const img = document.createElement("img");
-    if (/supreme/i.test(name)) gameIcon(img, "ssa"); else attachImg(img, { name });
+    const amuletSlug = name.toLowerCase().replace(/^(bronze|silver|gold|diamond|supreme)\s+/, "").replace(/\s+amulet$/, "").trim().replace(/[^a-z0-9]+/g, "-");
+    img.alt = name;
+    img.onerror = () => { img.onerror = null; img.src = "/assets/sprites/ssa.png"; };
+    img.src = `/assets/sprites/amulets/${amuletSlug}.png`;
     ico.appendChild(img);
     const title = document.createElement("div");
     title.className = "amulet-title";
