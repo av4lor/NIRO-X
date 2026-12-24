@@ -241,6 +241,8 @@
   }
   .amulet-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
   .amulet-title { font-size: 13.5px; font-weight: 700; color: var(--hi); line-height: 1.25; }
+  .amulet-body[hidden] { display: none !important; }
+  .gtip { position:absolute; pointer-events:none; z-index:5; background:rgba(12,11,14,.94); border:1px solid rgba(255,255,255,.14); border-radius:8px; padding:7px 10px; font-size:12px; line-height:1.5; color:#f4f1ff; box-shadow:0 6px 18px rgba(0,0,0,.45); white-space:nowrap; }
   .amulet-body { border-top: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
   .amulet-sec { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--mu); margin-top: 2px; }
   .amulet-card.open { border-color: var(--ln); }
@@ -476,7 +478,8 @@
   }
   .ovstrip, .hero-ov { display: none !important; }
 @media (max-width: 600px){ .logo-img { width: 42px; height: 42px; } .logo { gap: 9px; font-size: 22px; } .ovstar { width: 132px; height: 156px; right: 4px; top: 76px; } .hero .brand-hero-logo { width: 88px; height: 108px; right: 0; } }\n</style>
-<link rel="icon" href="">
+<link rel="icon" type="image/png" sizes="256x256" href="/NIRO-X_Favicon.png">
+<link rel="apple-touch-icon" href="/NIRO-X_Favicon.png">
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
@@ -653,7 +656,7 @@
   <section class="page" id="page-graphs" hidden>
     <div class="card">
       <h3>Graphs <span class="sub">Live NIRO-X telemetry · last hour</span></h3>
-      <img id="natroCard" alt="Graphs" hidden style="width:100%;display:block;border-radius:14px">
+      <div id="gWrap" style="position:relative" hidden><canvas id="gCanvas" style="width:100%;display:block;border-radius:14px"></canvas><div id="gTip" class="gtip" hidden></div></div>
       <div id="natroEmpty" class="empty">Connect your Dashboard Key to see graphs.</div>
       <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
     </div>
@@ -776,7 +779,6 @@
 </main>
 
 <script>
-document.querySelector('link[rel="icon"]').href = "/NIRO-X_Logo.png";
 
 const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
 const TABBY_FACE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
@@ -932,6 +934,7 @@ function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); 
 function extractAssetId(val) { const m = String(val || "").match(/rbxassetid:\/\/(\d+)/i) || String(val || "").match(/^(\d{5,})$/); return m ? m[1] : null; }
 function normalizeWikiTitle(name) {
   const n = String(name || "").trim(), l = n.toLowerCase();
+  if (/amulet$/i.test(n)) return n.toLowerCase().replace(/\s+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   if (l.includes("star amulet")) return "Star Amulet";
   if (l.includes("ant amulet")) return "Ant Amulet";
   if (l.includes("moon amulet")) return "Moon Amulet";
@@ -986,7 +989,9 @@ async function fetchWikiImage(title) {
         best = null; bestScore = -1;
         for (const page of Object.values(data?.query?.pages || {})) {
           const u = wikiPageUrl(page); if (!u) continue;
-          const sc = wikiScore(String(page.title || "").replace(/^File:/i, ""), title);
+          const pt = String(page.title || "").replace(/^File:/i, "");
+          if (/amulet$/i.test(title) && !pt.toLowerCase().includes(title.split(" ")[0].toLowerCase())) continue;
+          const sc = wikiScore(pt, title);
           if (sc > bestScore) { bestScore = sc; best = page; }
         }
         url = bestScore >= 35 && best ? wikiPageUrl(best) : null;
@@ -1254,10 +1259,16 @@ function renderAmuletsInto(wrapId, amulets) {
 
     const stats = Array.isArray(item.stats) ? item.stats : [];
     const passives = Array.isArray(item.passives) ? item.passives : (item.passive ? [item.passive] : []);
-    if (passives.length || stats.length) {
+    {
       const body = document.createElement("div");
       body.className = "amulet-body";
       body.hidden = true;
+      if (!passives.length && !stats.length) {
+        const none = document.createElement("div");
+        none.className = "amulet-stat";
+        none.innerHTML = "<span>No stats reported yet</span>";
+        body.appendChild(none);
+      }
       if (passives.length) {
         const ph = document.createElement("div");
         ph.className = "amulet-sec";
@@ -1357,10 +1368,39 @@ function renderGuidingStar(gs) {
   });
   wrap.replaceChildren(grid);
 }
+const LOG_LEVELS = {
+  ERROR: { color: "#ff6b6b", tint: "rgba(255,107,107,.09)", label: "ERROR" },
+  ERR: { color: "#ff6b6b", tint: "rgba(255,107,107,.09)", label: "ERROR" },
+  WARN: { color: "#fbbf24", tint: "rgba(251,191,36,.08)", label: "WARN" },
+  WARNING: { color: "#fbbf24", tint: "rgba(251,191,36,.08)", label: "WARN" },
+  OK: { color: "#4ade80", tint: "rgba(74,222,128,.07)", label: "OK" },
+  SUCCESS: { color: "#4ade80", tint: "rgba(74,222,128,.07)", label: "OK" },
+  TASK: { color: "#7dd3fc", tint: "transparent", label: "TASK" },
+  INFO: { color: "#a1a1aa", tint: "transparent", label: "INFO" },
+};
 function renderLogs(logs) {
-  const tb = document.getElementById("logBody");
+  const tb = document.getElementById("logBody"); if (!tb) return;
   if (!logs.length) { tb.innerHTML = `<tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>`; return; }
-  tb.innerHTML = logs.slice(-40).reverse().map(l => `<tr><td class="mono">${l.ts ? new Date(l.ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : (l.time || "")}</td><td>${typeof l === "string" ? l : (l.text || l.msg || l.message || "")}</td></tr>`).join("");
+  tb.replaceChildren(...logs.slice(-40).reverse().map(l => {
+    const isObj = l && typeof l === "object";
+    const lvl = String((isObj && l.level) || "INFO").toUpperCase();
+    const meta = LOG_LEVELS[lvl] || LOG_LEVELS.INFO;
+    const msg = typeof l === "string" ? l : String((isObj && (l.text || l.msg || l.message)) || "");
+    const when = isObj && l.ts ? new Date(l.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : (isObj ? (l.time || "") : "");
+    const tr = document.createElement("tr");
+    tr.style.background = meta.tint;
+    const td1 = document.createElement("td"); td1.className = "mono"; td1.textContent = when;
+    const td2 = document.createElement("td");
+    const tag = document.createElement("span");
+    tag.textContent = meta.label;
+    tag.style.cssText = `display:inline-block;min-width:46px;margin-right:8px;padding:1px 6px;border-radius:6px;border:1px solid ${meta.color};color:${meta.color};font-size:10.5px;font-weight:800;letter-spacing:.5px;text-align:center`;
+    const txt = document.createElement("span");
+    txt.textContent = msg;
+    txt.style.color = meta.color === "#a1a1aa" ? "var(--tx, inherit)" : meta.color;
+    td2.append(tag, txt);
+    tr.append(td1, td2);
+    return tr;
+  }));
 }
 let balloonClock = null;
 function renderBalloon(b) {
@@ -1580,18 +1620,364 @@ function drawArea(id, vals, c1, c2, fillAlpha) {
   ctx.strokeStyle = c1; ctx.lineWidth = 3.5; ctx.stroke(); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
   const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c1 + (fillAlpha || "66")); g.addColorStop(1, c2 + "05"); ctx.fillStyle = g; ctx.fill();
 }
+const GB = { W: 1960, H: 1895, font: '"DejaVu Sans", Verdana, Arial, sans-serif', bg: "#131213", card: "#201e20", cardEdge: "#2c2a2c", stat: "#2c2a2c", statEdge: "#353335", white: "#ffffff", sub: "#dddddd", gold: "#ffbe46", green: "#a6ff7c", amber: "#feca40", grey: "#859aad", grid: "rgba(192,192,240,0.14)" };
+const GB_STATE_COL = { gathering: "#a6ff7c", converting: "#feca40", other: "#859aad" };
+const GB_STATE_LBL = { gathering: "Gather", converting: "Convert", other: "Other" };
+const GB_LINE = [
+  { keys: ["Blue Boost", "Red Boost", "White Boost"], colors: ["#56a4e4", "#e4564d", "#e8e8e8"], icon: "boost", max: 10 },
+  { keys: ["Haste"], colors: ["#e8e8e8"], icon: "haste", max: 10 },
+  { keys: ["Focus"], colors: ["#22ff06"], icon: "focus", max: 10 },
+  { keys: ["Bomb Combo"], colors: ["#a8a8a8"], icon: "bombcombo", max: 10 },
+  { keys: ["Balloon Aura"], colors: ["#3f5bd8"], icon: "balloonaura", max: 10 },
+  { keys: ["Inspire"], colors: ["#f4ef14"], icon: "inspire", max: 5 },
+  { keys: ["Reindeer Fetch"], colors: ["#cc2c2c"], icon: "reindeerfetch", max: 10 },
+];
+const GB_BAR = [
+  { keys: ["Honey Mark"], color: "#c9a21f", icon: "honeymark" },
+  { keys: ["Pollen Mark"], color: "#cbb878", icon: "pollenmark" },
+  { keys: ["Festive Mark"], color: "#b03a30", icon: "festivemark" },
+  { keys: ["Pop Star"], color: "#0b84d8", icon: "popstar" },
+  { keys: ["Melody"], color: "#d8d8d8", icon: "melody" },
+  { keys: ["Bear Morph", "Polar Power"], color: "#a06a40", icon: "bear" },
+  { keys: ["Baby Love"], color: "#74c8d8", icon: "babylove" },
+  { keys: ["JB Share"], color: "#e8b8f0", icon: "jbshare" },
+  { keys: ["Guiding Star"], color: "#ffe680", icon: "guiding" },
+];
+const GB_TOP = [
+  { keys: ["Wealth Clock", "Clock"], icon: "clock", bg: "#e0a832" },
+  { keys: ["Balloon Blessing", "Blessing"], icon: "blessing", bg: "#d8d446" },
+  { keys: ["Mondo Bubbles", "Bubble Bloat", "Bloat"], icon: "bloat", bg: "#4a84c4" },
+  { keys: ["Tide Blessing"], icon: "tideblessing", bg: "#527092" },
+  { keys: ["Baby Love"], icon: "babylove", bg: "#d8b8c4" },
+];
+const GB_NECTARS = [["Comforting", "#7e9eb3"], ["Motivating", "#937db3"], ["Satisfying", "#b398a7"], ["Refreshing", "#78b375"], ["Invigorating", "#b35951"]];
+const GB_FIELD_NECTAR = { dandelion: "Comforting", bamboo: "Comforting", pinetree: "Comforting", clover: "Invigorating", cactus: "Invigorating", mountaintop: "Invigorating", pepper: "Invigorating", mushroom: "Motivating", spider: "Motivating", rose: "Motivating", stump: "Motivating", blueflower: "Refreshing", strawberry: "Refreshing", coconut: "Refreshing", sunflower: "Satisfying", pineapple: "Satisfying", pumpkin: "Satisfying" };
+const GB_BUFF_KEY = { "baby love": "babylove", "bear morph": "bear", "polar power": "bear", "mondo bubbles": "mondo", boost: "boost", "red boost": "boost", "blue boost": "boost", "white boost": "boost", haste: "haste", focus: "focus", inspire: "inspire", "bomb combo": "bombcombo", "balloon aura": "balloonaura", melody: "melody", "pop star": "popstar", "guiding star": "guiding", "tide blessing": "tideblessing", "reindeer fetch": "reindeerfetch", "jb share": "jbshare", "honey mark": "honeymark", "pollen mark": "pollenmark", "festive mark": "festivemark", clock: "clock", blessing: "blessing", bloat: "bloat" };
+const gbImgs = new Map();
+let gbRedraw = null;
+function gbIcon(url) {
+  if (!url) return null;
+  if (gbImgs.has(url)) { const im = gbImgs.get(url); return im && im.complete && im.naturalWidth > 0 ? im : null; }
+  const im = new Image();
+  im.onload = () => { if (gbRedraw) gbRedraw(); };
+  im.onerror = () => { if (gbRedraw) gbRedraw(); };
+  im.src = url; gbImgs.set(url, im);
+  return null;
+}
+const gbBuffUrl = (name) => { const low = String(name || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); const k = GB_BUFF_KEY[low] || low.replace(/\s+/g, ""); return `/assets/natro/${encodeURIComponent("pbm" + k)}.png?kind=buff`; };
+const gbPlanterUrl = (n) => `/assets/natro/${encodeURIComponent(String(n || "").replace(/[^A-Za-z0-9]/g, "") + "planter")}.png?kind=planter`;
+const gbNectarUrl = (n) => `/assets/natro/${encodeURIComponent(n + "Nectar")}.png?kind=nectar`;
+function gbFmtBig(n) { n = Number(n) || 0; if (n === 0) return "0"; const u = ["", " K", " M", " B", " T", " Qa", " Qi"]; let i = 0, v = Math.abs(n); while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; } const s = i ? v.toFixed(v >= 100 ? 1 : v >= 10 ? 2 : 3) : String(Math.round(v)); return (n < 0 ? "-" : "") + s + u[i]; }
+function gbFmtClock(sec) { sec = Math.max(0, Math.floor(Number(sec) || 0)); return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(v => String(v).padStart(2, "0")).join(":"); }
+function gbFmtDur(sec) { sec = Math.max(0, Math.round(Number(sec) || 0)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; if (h) return `${h}h ${String(m).padStart(2, "0")}m`; if (m) return `${m}m ${String(s).padStart(2, "0")}s`; return `${s}s`; }
+const gbClock = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const gbClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function gbSamples(list) { return (Array.isArray(list) ? list : []).filter(p => p && Number.isFinite(Number(p.t)) && Number.isFinite(Number(p.honey))).map(p => ({ t: Number(p.t), honey: Number(p.honey), bp: gbClamp(Number(p.bp) || 0, 0, 100), s: p.s in GB_STATE_COL ? p.s : "other" })).sort((a, b) => a.t - b.t); }
+function gbDurations(samples, maxGap) { const sec = { gathering: 0, converting: 0, other: 0 }; for (let i = 1; i < samples.length; i++) { const dt = (samples[i].t - samples[i - 1].t) / 1000; if (dt > 0 && dt <= maxGap) sec[samples[i].s] += dt; } return sec; }
+function gbRuns(samples, maxGap) { const runs = []; for (let i = 1; i < samples.length; i++) { const a = samples[i - 1], b = samples[i]; if ((b.t - a.t) / 1000 > maxGap) continue; const last = runs[runs.length - 1]; if (last && last[2] === b.s && last[1] === a.t) last[1] = b.t; else runs.push([a.t, b.t, b.s]); } return runs; }
+function gbStack(v) { v = Number(v) || 0; return v <= 0 ? 0 : v > 1000 ? 1 : v; }
+function gbBuffSeries(st, keys, from, to) {
+  const hist = (st.history && st.history.buffs) || {}, samples = Array.isArray(st.samples) ? st.samples : [];
+  return keys.map(name => { const arr = Array.isArray(hist[name]) ? hist[name] : []; const pts = arr.map((v, i) => { const j = samples.length - arr.length + i; const t = j >= 0 && samples[j] ? Number(samples[j].t) : to - (arr.length - 1 - i) * 10000; return { t, v: gbStack(v) }; }); return pts.filter(p => p.t >= from && p.t <= to); });
+}
+function gbTrace(g, pts, px, py) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(px(p.t), py(p.v)) : g.moveTo(px(p.t), py(p.v)))); }
+function gbArea(g, pts, runs, px, py, b, width) {
+  if (pts.length < 2) return;
+  const parts = runs.length ? runs : [[pts[0].t, pts[pts.length - 1].t, "other"]];
+  for (const [t0, t1, s] of parts) {
+    g.save(); g.beginPath(); g.rect(px(t0), b.y - 6, Math.max(0.5, px(t1) - px(t0)), b.h + 12); g.clip();
+    gbTrace(g, pts, px, py); g.lineTo(px(pts[pts.length - 1].t), b.y + b.h); g.lineTo(px(pts[0].t), b.y + b.h); g.closePath();
+    g.fillStyle = GB_STATE_COL[s] + "80"; g.fill();
+    gbTrace(g, pts, px, py); g.strokeStyle = GB_STATE_COL[s]; g.lineWidth = width; g.lineJoin = "round"; g.stroke(); g.restore();
+  }
+}
+function gbLine(g, x1, y1, x2, y2, color, w) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = color; g.lineWidth = w || 1; g.stroke(); }
+function gbBox(g, x, y, w, h, r, fill, stroke, lw) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 2; g.stroke(); } }
+function gbText(g, t, x, y, size, color, align, weight) { g.font = `${weight === "reg" ? 400 : 700} ${size}px ${GB.font}`; g.fillStyle = color || GB.white; g.textAlign = align || "left"; g.textBaseline = "middle"; g.fillText(String(t), x, y); }
+function gbFit(g, t, maxW, size) { g.font = `700 ${size}px ${GB.font}`; let s = String(t); if (g.measureText(s).width <= maxW) return s; while (s.length > 1 && g.measureText(s + "…").width > maxW) s = s.slice(0, -1); return s + "…"; }
+function gbIconDraw(g, url, x, y, size) { const im = gbIcon(url); if (im) { try { g.drawImage(im, x, y, size, size); } catch {} } else gbBox(g, x, y, size, size, 6, "rgba(255,255,255,0.06)", "rgba(255,255,255,0.12)", 1); }
+function gbPlot(g, b, rows) {
+  gbBox(g, b.x - 20, b.y - 4, b.w + 40, b.h + 8, 6, "#1a191a");
+  for (let i = 0; i <= 6; i++) { const x = b.x + (b.w * i) / 6; gbLine(g, x, b.y, x, b.y + b.h, "rgba(192,192,240,0.14)"); }
+  for (let i = 0; i <= rows; i++) { const y = b.y + (b.h * i) / rows; gbLine(g, b.x - 20, y, b.x + b.w + 20, y, "rgba(192,192,240,0.14)"); }
+}
+function gbTimeAxis(g, b, y, from, to, size) {
+  for (let i = 0; i <= 60; i++) { const x = b.x + (b.w * i) / 60; gbLine(g, x, y - 26, x, y - (i % 10 ? 18 : 12), "rgba(192,192,240,0.3)"); }
+  for (let i = 0; i <= 6; i++) gbText(g, gbClock(from + ((to - from) * i) / 6), b.x + (b.w * i) / 6, y, size, GB.white, "center");
+}
+function gbPie(g, cx, cy, r, sec) {
+  const total = sec.gathering + sec.converting + sec.other;
+  if (!total) { g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = "#3a383a"; g.fill(); return; }
+  let a = -Math.PI / 2;
+  for (const k of ["gathering", "converting", "other"]) { const sw = (sec[k] / total) * Math.PI * 2; if (sw <= 0) continue; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a, a + sw); g.closePath(); g.fillStyle = GB_STATE_COL[k]; g.fill(); a += sw; }
+}
+function gbLegend(g, y, sec) {
+  const total = sec.gathering + sec.converting + sec.other || 1;
+  ["gathering", "converting", "other"].forEach((k, i) => { const yy = y + i * 29; gbText(g, GB_STATE_LBL[k], 1682, yy, 17, "#dddddd", "right"); gbBox(g, 1690, yy - 7, 14, 14, 2, GB_STATE_COL[k]); gbText(g, gbFmtClock(sec[k]), 1712, yy, 16); gbText(g, Math.round((sec[k] / total) * 100) + "%", 1878, yy, 16, GB.white, "right"); });
+}
+function gbNear(arr, t) { if (!arr.length) return -1; let lo = 0, hi = arr.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].t < t) lo = m + 1; else hi = m; } if (lo > 0 && Math.abs(arr[lo - 1].t - t) < Math.abs(arr[lo].t - t)) lo--; return lo; }
+function gbRunAt(pts, t) {
+  if (!pts.length) return null;
+  const j = gbNear(pts, t); const v = pts[j].v;
+  if (!(v > 0)) return null;
+  let a = j, b = j, peak = v;
+  while (a > 0 && pts[a - 1].v > 0) a--;
+  while (b < pts.length - 1 && pts[b + 1].v > 0) b++;
+  for (let k = a; k <= b; k++) peak = Math.max(peak, pts[k].v);
+  return { start: pts[a].t, end: pts[b].t + 10000, v, peak };
+}
+function gbDraw(canvas, st, tipEl) {
+  st = st || {};
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth || 1000;
+  const W = GB.W, H = GB.H;
+  const SCALE = (cssW * dpr) / W;
+  canvas.width = Math.round(W * SCALE); canvas.height = Math.round(H * SCALE);
+  canvas.style.height = (cssW * H / W) + "px";
+  const g = canvas.getContext("2d");
+  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  g.imageSmoothingQuality = "high";
+  const zones = [];
+  const all = gbSamples(st.samples);
+  const to = all.length ? all[all.length - 1].t : Date.now();
+  const from = to - 3600e3;
+  const hour = all.filter(p => p.t >= from);
+  let longs = gbSamples(st.longSamples);
+  if (all.length && (!longs.length || longs[longs.length - 1].t < to)) longs.push(all[all.length - 1]);
+  longs = longs.filter(p => p.t >= to - 12 * 3600e3);
+  if (longs.length < 2) longs = hour;
+  const hx = (t) => 0;
+  const X = (b) => (t) => b.x + gbClamp((t - from) / 3600e3, 0, 1) * b.w;
+
+  gbBox(g, 0, 0, W, H, 20, GB.bg);
+
+  // HONEY/SEC
+  gbBox(g, 38, 38, 1335, 355, 10, GB.card, GB.cardEdge, 2);
+  gbText(g, "HONEY/SEC", 706, 59, 22, GB.white, "center");
+  const hb = { x: 144, y: 82, w: 1176, h: 261 };
+  const rates = [];
+  for (let m = 0; m < 60; m++) {
+    const a = from + m * 60000;
+    const inside = all.filter(p => p.t >= a && p.t <= a + 60000);
+    if (inside.length < 2) continue;
+    const dt = (inside[inside.length - 1].t - inside[0].t) / 1000;
+    if (dt <= 0) continue;
+    rates.push({ t: a + 30000, v: Math.max(0, inside[inside.length - 1].honey - inside[0].honey) / dt, s: inside[0].s });
+  }
+  const top = rates.reduce((m, p) => Math.max(m, p.v), 0) || 1000;
+  gbPlot(g, hb, 4);
+  for (let i = 0; i <= 4; i++) gbText(g, gbFmtBig((top * (4 - i)) / 4), 116, hb.y + (hb.h * i) / 4, 14, GB.white, "right");
+  const hxx = X(hb);
+  gbArea(g, rates, gbRuns(hour, 120), hxx, (v) => hb.y + hb.h - (v / top) * hb.h, hb, 2.5);
+  gbTimeAxis(g, hb, 377, from, to, 15);
+  zones.push({ x: hb.x, y: hb.y - 10, w: hb.w, h: hb.h + 20, tip: (t) => {
+    const j = gbNear(hour, t), r = gbNear(rates, t);
+    if (j < 0) return null;
+    const s = hour[j];
+    return [gbClock(t), `Honey / sec: ${r >= 0 ? gbFmtBig(rates[r].v) : "0"}`, `Honey: ${gbFmtBig(s.honey)}`, `Activity: ${GB_STATE_LBL[s.s]}`];
+  } });
+
+  // BACKPACK
+  gbBox(g, 38, 430, 1335, 224, 10, GB.card, GB.cardEdge, 2);
+  gbText(g, "BACKPACK", 706, 451, 22, GB.white, "center");
+  const bb = { x: 144, y: 475, w: 1176, h: 129 };
+  gbPlot(g, bb, 2);
+  ["100%", "50%", "0%"].forEach((s, i) => gbText(g, s, 116, bb.y + (bb.h * i) / 2, 14, GB.white, "right"));
+  if (hour.length > 1) {
+    const grad = (alpha) => { const gr = g.createLinearGradient(0, bb.y, 0, bb.y + bb.h); gr.addColorStop(0, `rgba(255,0,0,${alpha})`); gr.addColorStop(0.2, `rgba(255,128,0,${alpha})`); gr.addColorStop(0.55, `rgba(140,200,60,${alpha})`); gr.addColorStop(1, `rgba(65,255,128,${alpha})`); return gr; };
+    const pts = hour.map(p => ({ t: p.t, v: p.bp }));
+    const py = (v) => bb.y + bb.h - (v / 100) * bb.h;
+    gbTrace(g, pts, hxx, py); g.lineTo(hxx(pts[pts.length - 1].t), bb.y + bb.h); g.lineTo(hxx(pts[0].t), bb.y + bb.h); g.closePath(); g.fillStyle = grad(0.5); g.fill();
+    gbTrace(g, pts, hxx, py); g.strokeStyle = grad(1); g.lineWidth = 2; g.stroke();
+  }
+  gbTimeAxis(g, bb, 638, from, to, 15);
+  zones.push({ x: bb.x, y: bb.y - 10, w: bb.w, h: bb.h + 20, tip: (t) => { const j = gbNear(hour, t); if (j < 0) return null; return [gbClock(t), `Backpack: ${Math.round(hour[j].bp)}%`]; } });
+
+  // BUFF UPTIME
+  gbBox(g, 38, 691, 1335, 1166, 10, GB.card, GB.cardEdge, 2);
+  gbText(g, "BUFF UPTIME", 706, 712, 22, GB.white, "center");
+  const rowBg = (y, h) => { gbBox(g, 124, y, 1215, h, 4, "#1a191a"); for (let i = 0; i <= 6; i++) { const x = 144 + (1176 * i) / 6; gbLine(g, x, y + 3, x, y + h - 3, GB.grid); } gbLine(g, 124, y + h + 1, 1339, y + h + 1, "rgba(192,192,240,0.25)", 2); };
+  GB_LINE.forEach((row, i) => {
+    const y = 735 + i * 98;
+    rowBg(y, 94);
+    gbLine(g, 124, y + 46, 1339, y + 46, "rgba(192,192,240,0.1)");
+    const series = gbBuffSeries(st, row.keys, from, to);
+    const peak = series.flat().reduce((m, p) => Math.max(m, p.v), 0);
+    const max = peak > 0 && peak <= 1 ? 1 : row.max;
+    series.forEach((pts, k) => {
+      const color = row.colors[k];
+      const avg = pts.reduce((a, p) => a + p.v, 0) / 360;
+      gbText(g, "x" + avg.toFixed(3), 82, y + 27 - (series.length - 1 - k) * 12 - (series.length > 1 ? 7 : 0), 11, color, "center");
+      const data = pts.length > 1 ? pts : [{ t: from, v: 0 }, { t: to, v: 0 }];
+      const py = (v) => y + 92 - (Math.min(v, max) / max) * 89;
+      gbTrace(g, data, hxx, py); g.lineTo(hxx(data[data.length - 1].t), y + 92); g.lineTo(hxx(data[0].t), y + 92); g.closePath();
+      const gr = g.createLinearGradient(0, y, 0, y + 94); gr.addColorStop(0, color + "60"); gr.addColorStop(1, color + "08"); g.fillStyle = gr; g.fill();
+      gbTrace(g, data, hxx, py); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke();
+    });
+    gbIconDraw(g, gbBuffUrl(row.icon), 64, y + 34, 36);
+    gbText(g, max === 1 ? "on/off" : "x0-" + max, 82, y + 80, 15, GB.white, "center");
+    zones.push({ x: 124, y, w: 1215, h: 94, px: 144, pw: 1176, tip: (t) => {
+      const lines = [];
+      row.keys.forEach((name, k) => { const r = gbRunAt(series[k] || [], t); if (r) lines.push(`${name} x${r.v}`, `Started ${gbClock(r.start)} · lasted ${gbFmtDur((r.end - r.start) / 1000)} · peak x${r.peak}`); });
+      return lines.length ? [gbClock(t), ...lines] : null;
+    } });
+  });
+  GB_BAR.forEach((row, i) => {
+    const y = 1423 + i * 43.5;
+    rowBg(y, 40);
+    gbIconDraw(g, gbBuffUrl(row.icon), 64, y + 2, 36);
+    g.fillStyle = row.color; g.globalAlpha = 0.85;
+    const bs = gbBuffSeries(st, row.keys, from, to);
+    for (const pts of bs) for (const p of pts) if (p.v > 0) { const x0 = hxx(p.t - 10000); g.fillRect(x0, y + 3, hxx(p.t) - x0 + 0.4, 36); }
+    g.globalAlpha = 1;
+    zones.push({ x: 124, y, w: 1215, h: 40, px: 144, pw: 1176, tip: (t) => { const lines = []; row.keys.forEach((name, k) => { const r = gbRunAt(bs[k] || [], t); if (r) lines.push(`${name}`, `Started ${gbClock(r.start)} · lasted ${gbFmtDur((r.end - r.start) / 1000)}`); }); return lines.length ? [gbClock(t), ...lines] : null; } });
+  });
+  gbTimeAxis(g, { x: 144, w: 1176 }, 1841, from, to, 15);
+
+  // RIGHT COLUMN
+  gbBox(g, 1410, 38, 512, 1819, 10, GB.card, GB.cardEdge, 2);
+  gbBox(g, 1443, 71, 447, 396, 10, GB.stat, GB.statEdge, 2);
+  gbText(g, "LAST HOUR", 1666, 89, 22, GB.white, "center");
+  const earned = hour.length > 1 ? Math.max(0, hour[hour.length - 1].honey - hour[0].honey) : 0;
+  const up = Number(st.uptime) || 0;
+  const avg = up > 3600 && Number(st.sessionHoney) > 0 ? (Number(st.sessionHoney) / up) * 3600 : 0;
+  gbText(g, "Honey Earned", 1650, 118, 20, GB.sub, "right"); gbText(g, gbFmtBig(earned), 1681, 118, 20);
+  gbText(g, "Hourly Average", 1650, 146, 20, GB.sub, "right"); gbText(g, gbFmtBig(Number(st.honeyPerHour) || 0), 1681, 146, 20);
+  if (avg > 0) { const d = Math.round((earned / avg - 1) * 100); g.font = `700 20px ${GB.font}`; gbText(g, `(${d >= 0 ? "+" : ""}${d}%)`, 1681 + g.measureText(gbFmtBig(earned)).width + 12, 118, 17, d >= 0 ? "#00ff00" : "#ff4040"); }
+  const secHour = gbDurations(hour, 120);
+  gbPie(g, 1560, 221, 46, secHour);
+  gbLegend(g, 193, secHour);
+  const miniPlot = (b, pts, lo, hi, lf, lt, runs, color) => {
+    gbBox(g, b.x - 20, b.y - 4, b.w + 28, b.h + 6, 6, "#1a191a");
+    for (let i = 0; i <= 4; i++) { const y = b.y + (b.h * i) / 4; gbLine(g, b.x, y, b.x + b.w, y, GB.grid); gbText(g, gbFmtBig(hi - ((hi - lo) * i) / 4), 1483, y, 10, GB.white, "right"); }
+    for (let i = 0; i <= 6; i++) { const x = b.x + (b.w * i) / 6; gbLine(g, x, b.y, x, b.y + b.h, GB.grid); gbText(g, gbClock(lf + ((lt - lf) * i) / 6), x, b.y + b.h + 9, 10, GB.white, "center"); }
+    if (pts.length < 2) return;
+    const px = (t) => b.x + gbClamp((t - lf) / (lt - lf), 0, 1) * b.w;
+    const py = (v) => b.y + b.h - gbClamp((v - lo) / (hi - lo || 1), 0, 1) * b.h;
+    if (runs) return gbArea(g, pts, runs, px, py, b, 2);
+    gbTrace(g, pts, px, py); g.lineTo(px(pts[pts.length - 1].t), b.y + b.h); g.lineTo(px(pts[0].t), b.y + b.h); g.closePath(); g.fillStyle = color + "90"; g.fill();
+    gbTrace(g, pts, px, py); g.strokeStyle = color; g.lineWidth = 2; g.stroke();
+  };
+  const gained = hour.map(p => ({ t: p.t, v: Math.max(0, p.honey - hour[0].honey) }));
+  const hourBox = { x: 1509, y: 285, w: 353, h: 157 };
+  miniPlot(hourBox, gained, 0, earned || 1000, from, to, gbRuns(hour, 120));
+  zones.push({ x: hourBox.x, y: hourBox.y, w: hourBox.w, h: hourBox.h, tip: (t) => { const j = gbNear(hour, t); if (j < 0) return null; return [gbClock(t), `Gained: ${gbFmtBig(Math.max(0, hour[j].honey - hour[0].honey))}`]; } });
+
+  gbBox(g, 1443, 497, 447, 424, 10, GB.stat, GB.statEdge, 2);
+  gbText(g, "SESSION", 1666, 515, 22, GB.white, "center");
+  [["Current Honey", gbFmtBig(st.currentHoney), 545], ["Session Honey", gbFmtBig(st.sessionHoney), 572], ["Session Time", gbFmtClock(up), 600]].forEach(([k, v, y]) => { gbText(g, k, 1650, y, 20, GB.sub, "right"); gbText(g, v, 1681, y, 20); });
+  const secAll = gbDurations(longs, 600);
+  gbPie(g, 1560, 675, 46, secAll);
+  gbLegend(g, 647, secAll);
+  const lv = longs.map(p => p.honey);
+  const lo = lv.length ? Math.min(...lv) : 0, hi = lv.length ? Math.max(...lv) : 1000;
+  const sessBox = { x: 1509, y: 740, w: 353, h: 156 };
+  const lpts = longs.map(p => ({ t: p.t, v: p.honey }));
+  miniPlot(sessBox, lpts, lo, hi === lo ? lo + 1000 : hi, to - 12 * 3600e3, to, null, "#0e8bf0");
+  zones.push({ x: sessBox.x, y: sessBox.y, w: sessBox.w, h: sessBox.h, t0: to - 12 * 3600e3, t1: to, tip: (t) => { const j = gbNear(longs, t); if (j < 0) return null; return [gbClock(t), `Honey: ${gbFmtBig(longs[j].honey)}`]; } });
+
+  gbBox(g, 1443, 951, 447, 238, 10, GB.stat, GB.statEdge, 2);
+  gbText(g, "BUFFS", 1666, 969, 22, GB.white, "center");
+  GB_TOP.forEach((b, i) => {
+    const x = 1459 + i * 85.3;
+    gbBox(g, x, 993, 72, 72, 2, b.bg);
+    gbIconDraw(g, gbBuffUrl(b.icon), x, 993, 72);
+    const series = gbBuffSeries(st, b.keys, from, to);
+    const now = series.reduce((m, pts) => Math.max(m, pts.length ? pts[pts.length - 1].v : 0), 0);
+    g.font = `700 22px ${GB.font}`; g.textAlign = "right"; g.textBaseline = "middle";
+    g.lineWidth = 5; g.strokeStyle = "#000000"; g.lineJoin = "round"; g.strokeText("x" + now, x + 70, 1053);
+    gbText(g, "x" + now, x + 70, 1053, 22, GB.white, "right");
+  });
+  const nectars = st.nectars && typeof st.nectars === "object" ? st.nectars : {};
+  GB_NECTARS.forEach(([name, color], i) => {
+    const raw = nectars[name];
+    const pct = gbClamp(Math.round(raw && typeof raw === "object" ? Number(raw.pct) || 0 : Number(raw) || 0), 0, 100);
+    const cx = 1493 + i * 86.5, cy = 1118;
+    g.beginPath(); g.arc(cx, cy, 32, 0, Math.PI * 2); g.strokeStyle = color + "40"; g.lineWidth = 11; g.stroke();
+    if (pct > 0) { g.beginPath(); g.arc(cx, cy, 32, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct) / 100); g.strokeStyle = color; g.stroke(); }
+    gbText(g, pct + "%", cx, cy, 18, color, "center");
+    gbText(g, name.slice(0, 3).toUpperCase(), cx, 1169, 16, color, "center");
+  });
+
+  gbBox(g, 1443, 1219, 447, 164, 10, GB.stat, GB.statEdge, 2);
+  gbText(g, "PLANTERS", 1666, 1237, 22, GB.white, "center");
+  const planters = (Array.isArray(st.planters) ? st.planters : []).slice(0, 3);
+  if (!planters.length) gbText(g, "None", 1666, 1310, 18, "#949ba4", "center");
+  planters.forEach((p, i) => {
+    const cx = 1521 + i * 145;
+    gbIconDraw(g, gbPlanterUrl(p.name || p.planter), cx - 36, 1255, 72);
+    const label = gbFit(g, String(p.field || p.planter || p.name || "Planter").replace(/ (Field|Patch|Forest)$/i, ""), 112, 17);
+    g.font = `700 17px ${GB.font}`;
+    const w = g.measureText(label).width;
+    const nec = GB_FIELD_NECTAR[String(p.field || "").replace(/ (Field|Patch|Forest)$/i, "").toLowerCase().replace(/[^a-z]/g, "")];
+    gbText(g, label, cx - (nec ? 10 : 0), 1345, 17, GB.white, "center");
+    if (nec) gbIconDraw(g, gbNectarUrl(nec), cx + w / 2 - 6, 1336, 18);
+    const left = Number(p.leftSec) || 0, pct = gbClamp(Math.round(Number(p.pct) || 0), 0, 100);
+    gbText(g, pct >= 100 ? "Ready" : left > 0 ? gbFmtDur(left) : pct + "%", cx, 1365, 14, GB.white, "center");
+  });
+
+  gbBox(g, 1443, 1416, 447, 206, 10, GB.stat, GB.statEdge, 2);
+  gbText(g, "STATS", 1666, 1435, 22, GB.white, "center");
+  [["Total Boss Kills", st.bossKills], ["Total Vic Kills", st.vicKills], ["Total Bug Kills", st.bugKills], ["Total Planters", st.plantersHarvested], ["Quests Done", st.questsDone], ["Disconnects", st.disconnects]].forEach(([k, v], i) => {
+    const y = 1465 + i * 27.4;
+    gbText(g, k, 1650, y, 19, GB.sub, "right"); gbText(g, Math.round(Number(v) || 0).toLocaleString("en-US"), 1681, y, 19);
+    gbBox(g, 1752, y - 2, 16, 4, 2, "#666666");
+  });
+
+  gbBox(g, 1443, 1652, 447, 173, 10, GB.stat, GB.statEdge, 2);
+  const dte = new Date(to).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  gbText(g, "NIRO-X StatMonitor", 1666, 1690, 19, "#cccccc", "center");
+  gbText(g, `${gbClock(from)} - ${gbClock(to)} • ${dte}`, 1666, 1718, 19, "#ffda3d", "center");
+  gbText(g, gbFit(g, "Field: " + (st.field || "—"), 420, 19), 1666, 1746, 19, "#00b4ff", "center");
+  zones.forEach(z => { z.t0 = z.t0 ?? from; z.t1 = z.t1 ?? to; z.px = z.px ?? z.x; z.pw = z.pw ?? z.w; });
+  return { zones, scale: SCALE, W, H };
+}
+
+
+let gbLastZones = null, gbLastState = null, gbLastSig = "";
+function gbRender() {
+  const cv = document.getElementById("gCanvas"); if (!cv || !gbLastState || cv.hidden) return;
+  gbLastZones = gbDraw(cv, gbLastState).zones;
+}
+gbRedraw = gbRender;
+function gbBindHover() {
+  const cv = document.getElementById("gCanvas"), tip = document.getElementById("gTip");
+  if (!cv || !tip || cv._gbBound) return; cv._gbBound = true;
+  cv.addEventListener("mousemove", (e) => {
+    const r = cv.getBoundingClientRect();
+    const bx = (e.clientX - r.left) / r.width * GB.W, by = (e.clientY - r.top) / r.height * GB.H;
+    const z = (gbLastZones || []).find(q => bx >= q.x && bx <= q.x + q.w && by >= q.y && by <= q.y + q.h);
+    const lines = z ? z.tip(z.t0 + gbClamp((bx - z.px) / z.pw, 0, 1) * (z.t1 - z.t0)) : null;
+    if (!lines) { tip.hidden = true; return; }
+    tip.replaceChildren(...lines.map((l, i) => { const d = document.createElement("div"); d.textContent = l; if (!i) d.style.fontWeight = "800"; return d; }));
+    tip.hidden = false;
+    const wr = cv.parentElement.getBoundingClientRect();
+    let left = e.clientX - wr.left + 14, top = e.clientY - wr.top + 14;
+    if (left + tip.offsetWidth > wr.width) left = e.clientX - wr.left - tip.offsetWidth - 14;
+    if (top + tip.offsetHeight > wr.height) top = e.clientY - wr.top - tip.offsetHeight - 14;
+    tip.style.left = Math.max(0, left) + "px"; tip.style.top = Math.max(0, top) + "px";
+  });
+  cv.addEventListener("mouseleave", () => { tip.hidden = true; });
+}
+window.addEventListener("resize", () => { if (gbLastState) gbRender(); });
 function saveNatroCard() {
-  const img = document.getElementById("natroCard"); if (!img || img.hidden || !img.src) return;
-  const a = document.createElement("a"); a.href = img.src; a.download = "NIRO-X-graphs.png"; a.click();
+  const cv = document.getElementById("gCanvas"); if (!cv || cv.hidden || !cv.width) return;
+  const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "NIRO-X-graphs.png"; a.click();
 }
 function drawCharts() {
-  const img = document.getElementById("natroCard"), empty = document.getElementById("natroEmpty"); if (!img || !empty) return;
-  const key = getApiKey(), stamp = currentState && currentState.updatedAt;
-  if (!key || location.protocol === "file:" || !stamp) { img.hidden = true; empty.hidden = false; empty.textContent = key ? "Waiting for live telemetry from the script." : "Connect your Dashboard Key to see graphs."; return; }
-  const sig = key + ":" + stamp; if (img.dataset.sig === sig) return; img.dataset.sig = sig;
-  img.onload = () => { img.hidden = false; empty.hidden = true; };
-  img.onerror = () => { img.dataset.sig = ""; img.hidden = true; empty.hidden = false; empty.textContent = "Graph image unavailable. Retrying on next sync."; };
-  img.src = `/api/graph.png?key=${encodeURIComponent(key)}&v=${stamp}&tz=${new Date().getTimezoneOffset()}`;
+  const cv = document.getElementById("gCanvas"), wrap = document.getElementById("gWrap"), empty = document.getElementById("natroEmpty");
+  if (!cv || !wrap || !empty) return;
+  const key = getApiKey(), st = currentState;
+  if (!key || location.protocol === "file:" || !st || !st.updatedAt) {
+    wrap.hidden = true; empty.hidden = false;
+    empty.textContent = key ? "Waiting for live telemetry from the script." : "Connect your Dashboard Key to see graphs.";
+    return;
+  }
+  wrap.hidden = false; empty.hidden = true;
+  gbLastState = st; gbBindHover();
+  const sig = st.updatedAt + ":" + cv.clientWidth;
+  if (sig === gbLastSig) return;
+  gbLastSig = sig; gbRender();
 }
 
 const bondState = { hive: [], inventory: {}, bondBuffs: {} };

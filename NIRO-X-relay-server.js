@@ -11,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 const DASHBOARD_CANDIDATES = ["NIRO-X-dashboard.html", "NIRO-X-dashboard.html"];
 const DASHBOARD_FILE = path.join(__dirname, DASHBOARD_CANDIDATES.find(n => fs.existsSync(path.join(__dirname, n))) || DASHBOARD_CANDIDATES[0]);
 const LOGO_FILE = path.join(__dirname, "NIRO-X_Logo.webp");
+const FAVICON_FILE = path.join(__dirname, "NIRO-X_Favicon.png");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 const NATRO_DIR = path.join(__dirname, "assets", "natro");
 const DASHBOARD_URL = process.env.NIROX_DASHBOARD_URL || "https://niro-x.onrender.com/";
@@ -468,8 +469,11 @@ async function resolveBeeFace(rawName) {
   const lname = name.toLowerCase();
   // Always serve the updated high-res Tabby Bee SVG (bypassing old hivefaces / sprite sheet face)
   if (lname.replace(/[^a-z]/g, "").replace(/bee$/, "") === "tabby") {
-    beeFaceCache.set(lname, { buf: TABBY_FACE_BUF, type: "image/svg+xml", exp: Date.now() + 30 * 24 * 3600 * 1000 });
-    return TABBY_FACE_BUF;
+    const tabbyPng = path.join(HIVE_FACE_DIR, "tabby-bee.png");
+    const tabbyBuf = fs.existsSync(tabbyPng) ? fs.readFileSync(tabbyPng) : TABBY_FACE_BUF;
+    const tabbyType = tabbyBuf === TABBY_FACE_BUF ? "image/svg+xml" : "image/png";
+    beeFaceCache.set(lname, { buf: tabbyBuf, type: tabbyType, exp: Date.now() + 30 * 24 * 3600 * 1000 });
+    return tabbyBuf;
   }
   const now = Date.now();
   const hit = beeFaceCache.get(lname);
@@ -606,7 +610,12 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(DASHBOARD_FILE).pipe(res);
   }
 
-  if ((pathname === "/logo.svg" || pathname === "/favicon.ico" || pathname === "/favicon.svg") && req.method === "GET") {
+  if ((pathname === "/NIRO-X_Favicon.png" || pathname === "/favicon.ico" || pathname === "/favicon.png") && req.method === "GET") {
+    if (!fs.existsSync(FAVICON_FILE)) return sendJson(res, 404, { error: "Favicon missing" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
+    return fs.createReadStream(FAVICON_FILE).pipe(res);
+  }
+  if (pathname === "/logo.svg" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
     return fs.createReadStream(LOGO_FILE).pipe(res);
   }
