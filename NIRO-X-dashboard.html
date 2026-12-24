@@ -447,6 +447,23 @@
   #boot .bb i { display: block; height: 100%; width: 0; background: var(--tx); box-shadow: 0 0 14px var(--ac); transition: width 1.6s cubic-bezier(.25,.8,.25,1); }
   #boot small { color: var(--mu); font-size: 13px; letter-spacing: .1em; }
   body.hide-private #acctName, body.hide-private #acctAvatar, body.hide-private #apiKeyInput { filter: blur(7px); }
+  @media (max-width: 600px) {
+    html, body { overflow-x: hidden; }
+    .hdr { height: auto !important; min-height: 56px; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+    .hdr-l, .hdr-r { gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .hdr-l { flex: 1 1 100%; }
+    .hdr-r { flex: 1 1 100%; justify-content: flex-end; }
+    .logo { font-size: 18px; letter-spacing: -0.5px; }
+    .logo-img { width: 24px; height: 24px; }
+    .vsep { display: none; }
+    main { padding: 14px 10px 40px; }
+    .card { padding: 14px; }
+    .card h3 { flex-wrap: wrap; gap: 6px; }
+    .card h3 .sub { white-space: normal; }
+    .pagehead h1 { font-size: 24px; }
+    .hero .v { font-size: 32px; }
+    .hero { padding-right: 16px; }
+  }
   @media (max-width: 960px) {
     main { padding: 22px 16px 50px; }
     .split { grid-template-columns: 1fr; }
@@ -472,6 +489,13 @@
     animation: none !important;
   }
   .ovstrip, .hero-ov { display: none !important; }
+  .rm-cfg-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .rm-cfg-bar select { flex: 1 1 200px; max-width: 320px; }
+  .chip-primary { background: var(--am) !important; color: #111 !important; border-color: var(--am) !important; }
+  .cfg-ta { width: 100%; min-height: 240px; resize: vertical; box-sizing: border-box; background: var(--c1) !important; color: var(--tx) !important; border: 1px solid var(--bd) !important; border-radius: 10px !important; padding: 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; outline: none; }
+  .cfg-ta:focus { border-color: var(--am) !important; }
+  .rm-cfg-note { font-size: 12.5px; color: var(--mu); margin: 0 0 4px; }
+  .rm-cfg-msg { font-size: 12.5px; color: var(--mu); margin-top: 8px; min-height: 16px; }
 </style>
 <link rel="icon" href="">
 </head>
@@ -598,12 +622,12 @@
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#60a5fa">&#9670;</span> Amulets</span><span class="sub">Current equipped amulets & stats</span></h3>
+      <h3><span class="hdr-ic"><img src="/assets/sprites/ssa.png" alt="" width="22" height="22" style="vertical-align:middle;object-fit:contain"> Amulets</span><span class="sub">Current equipped amulets & stats</span></h3>
       <div id="amuletsWrap"><div class="empty">Waiting for your amulets.</div></div>
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#f59e0b">&#9711;</span> Blender</span><span class="sub">Active craft</span></h3>
+      <h3><span class="hdr-ic"><img src="/assets/sprites/blender.png" alt="" width="22" height="22" style="vertical-align:middle;object-fit:contain"> Blender</span><span class="sub">Active craft</span></h3>
       <div id="blenderWrap"><div class="empty">Waiting for blender data.</div></div>
     </div>
 
@@ -637,12 +661,12 @@
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#60a5fa">&#9670;</span> Amulets</span><span class="sub">Equipped amulets & live stats</span></h3>
+      <h3><span class="hdr-ic"><img src="/assets/sprites/ssa.png" alt="" width="22" height="22" style="vertical-align:middle;object-fit:contain"> Amulets</span><span class="sub">Equipped amulets & live stats</span></h3>
       <div id="acctAmuletsWrap"><div class="empty">Waiting for your amulets.</div></div>
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#f59e0b">&#9711;</span> Blender</span><span class="sub">Current blender crafting</span></h3>
+      <h3><span class="hdr-ic"><img src="/assets/sprites/blender.png" alt="" width="22" height="22" style="vertical-align:middle;object-fit:contain"> Blender</span><span class="sub">Current blender crafting</span></h3>
       <div id="acctBlenderWrap"><div class="empty">Waiting for blender data.</div></div>
     </div>
   </section>
@@ -749,13 +773,14 @@
     </div>
     <div class="card" id="rmCfgCard">
       <h3><span class="hdr-ic">Script Config</span><span class="rm-pill" id="rmCfgPill"><i></i><span id="rmCfgStatus">Not loaded</span></span></h3>
-      <p class="rm-cfg-note" id="rmCfgNote">Shows the config your script last sent. Saving makes a new config that the script applies on its next poll.</p>
-      <textarea id="rmCfgText" spellcheck="false" aria-label="Script config JSON" style="width:100%;min-height:200px;font-family:monospace;font-size:12px"></textarea>
-      <div class="rm-top">
-        <button class="chip" onclick="window.__cfgLoad&&window.__cfgLoad()">&#8635; Load Current Config</button>
-        <button class="chip" onclick="window.__cfgSave&&window.__cfgSave()">Save As New Config</button>
+      <p class="rm-cfg-note">Pick a config, edit it, then save. Saving creates a new config that your script applies on its next poll.</p>
+      <div class="rm-cfg-bar">
+        <select id="rmCfgSel" aria-label="Choose config" onchange="window.__cfgShow&&window.__cfgShow()"><option value="">Load to see configs</option></select>
+        <button class="chip" onclick="window.__cfgLoad&&window.__cfgLoad()">&#8635; Load</button>
+        <button class="chip chip-primary" onclick="window.__cfgSave&&window.__cfgSave()">Save As New Config</button>
       </div>
-      <div id="rmCfgMsg" aria-live="polite"></div>
+      <textarea id="rmCfgText" class="cfg-ta" spellcheck="false" aria-label="Config JSON"></textarea>
+      <div id="rmCfgMsg" class="rm-cfg-msg" aria-live="polite"></div>
     </div>
     <div id="rmBody"></div>
   </section>
@@ -789,7 +814,7 @@ const LOGO_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `` +
   `<path fill="#ffffff" d="${STAR_D}"/></svg>`
 );
-document.querySelector('link[rel="icon"]').href = LOGO_URI;
+document.querySelector('link[rel="icon"]').href = "/NIRO-X_Logo.png";
 
 const TABBY_FACE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
@@ -1903,8 +1928,8 @@ function renderOverview(s, hasData) {
   const bg = lsGet("niro_bg"); if (bg) setBgMode(bg);
   document.getElementById("apiKeyInput").value = getApiKey();
   stripVar(); initRecipes(); calcBond(); calcTickets(); drawCharts(); refreshStars();
-  document.getElementById("bootStar").innerHTML = star3d(54);
-  document.getElementById("logoStar").innerHTML = star3d(28);
+  document.getElementById("bootStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" width="54" height="54" style="display:block;object-fit:contain">';
+  document.getElementById("logoStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" width="30" height="30" style="display:block;object-fit:contain">';
   const bar = document.getElementById("bootBar"), b = document.getElementById("boot");
   requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%"));
   setTimeout(() => document.getElementById("bootTxt").textContent = "Ready", 1300);
@@ -2017,40 +2042,60 @@ setInterval(fetchLiveState, 5000);
     body.replaceChildren(...cards.values());
   }
 
+  let cfgSnapshot = null;
   function cfgSetMsg(text) { const m = document.getElementById("rmCfgMsg"); if (m) m.textContent = text; }
+  function cfgShow() {
+    const sel = document.getElementById("rmCfgSel"), ta = document.getElementById("rmCfgText");
+    const p = cfgSnapshot && cfgSnapshot.profiles && cfgSnapshot.profiles[sel.value];
+    ta.value = p ? JSON.stringify(p, null, 2) : "";
+  }
   async function cfgLoad() {
-    const key = getApiKey(), status = document.getElementById("rmCfgStatus");
+    const key = getApiKey(), status = document.getElementById("rmCfgStatus"), sel = document.getElementById("rmCfgSel");
     if (!key) { status.textContent = "Generate a Dashboard Key first"; return; }
     try {
       const r = await fetch("/api/remote/config", { headers:{ "x-api-key":key } });
       const d = await r.json();
       if (!r.ok) { status.textContent = d.error || ("Relay error " + r.status); return; }
-      if (!d.retained || !d.config) {
-        status.textContent = d.retained ? "No config yet" : "Saved data expired · reconnect your script";
+      if (!d.retained || !d.snapshot) {
+        cfgSnapshot = null;
+        sel.innerHTML = '<option value="">No configs</option>';
         document.getElementById("rmCfgText").value = "";
+        status.textContent = d.retained ? "No configs yet" : "Saved data expired · reconnect your script";
         return;
       }
-      document.getElementById("rmCfgText").value = JSON.stringify(d.config, null, 2);
+      cfgSnapshot = d.snapshot;
+      const names = Object.keys(cfgSnapshot.profiles || {}).sort();
+      sel.innerHTML = "";
+      for (const n of names) {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = n + (n === cfgSnapshot.active ? " (active)" : "");
+        sel.appendChild(o);
+      }
+      if (cfgSnapshot.active && names.includes(cfgSnapshot.active)) sel.value = cfgSnapshot.active;
+      cfgShow();
       const hrs = Math.max(0, Math.round((d.expiresAt - Date.now()) / 3600000));
-      status.textContent = "Loaded · keeps for about " + hrs + "h without script";
+      status.textContent = names.length + " configs · keeps for about " + hrs + "h without script";
       cfgSetMsg("");
-    } catch (e) { status.textContent = "Could not load config"; }
+    } catch (e) { status.textContent = "Could not load configs"; }
   }
   async function cfgSave() {
-    const key = getApiKey(), text = document.getElementById("rmCfgText").value;
+    const key = getApiKey(), name = document.getElementById("rmCfgSel").value, text = document.getElementById("rmCfgText").value;
+    if (!name) { cfgSetMsg("Load and pick a config first"); return; }
     let parsed;
     try { parsed = JSON.parse(text); } catch (e) { cfgSetMsg("Config is not valid JSON"); return; }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { cfgSetMsg("Config must be a JSON object"); return; }
     if (!key) { cfgSetMsg("Generate a Dashboard Key first"); return; }
     try {
-      const r = await fetch("/api/remote/config", { method:"POST", headers:{ "Content-Type":"application/json", "x-api-key":key }, body:JSON.stringify({ config: parsed }) });
+      const r = await fetch("/api/remote/config", { method:"POST", headers:{ "Content-Type":"application/json", "x-api-key":key }, body:JSON.stringify({ name, config: parsed }) });
       const d = await r.json();
       if (!r.ok) { cfgSetMsg(d.error || ("Relay error " + r.status)); return; }
-      cfgSetMsg("Saved as new config. Your script applies it on its next poll.");
+      cfgSetMsg("Saved " + name + " as a new config. Your script applies it on its next poll.");
     } catch (e) { cfgSetMsg("Could not save config"); }
   }
   window.__cfgLoad = cfgLoad;
   window.__cfgSave = cfgSave;
+  window.__cfgShow = cfgShow;
 
   async function poll() {
     const page = document.getElementById("page-remote");

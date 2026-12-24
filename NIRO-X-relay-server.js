@@ -801,7 +801,7 @@ const server = http.createServer(async (req, res) => {
       const stored = userStates[key] && userStates[key].remoteConfig;
       const configRev = stored ? stored.rev : 0;
       const payload = { commands, wantControls: !remote.controls, configRev };
-      if (stored && Number(data.configRev) !== configRev) payload.config = stored.data;
+      if (stored && Number(data.configRev) !== configRev) { payload.config = stored.data; payload.configName = stored.name || ""; }
       return sendJson(res, 200, payload);
     }
 
@@ -814,17 +814,16 @@ const server = http.createServer(async (req, res) => {
       if (JSON.stringify(cfgBody).length > 200000) return sendJson(res, 413, { error: "Config too large" });
       if (!userStates[key]) userStates[key] = blankState();
       const rev = Date.now();
-      userStates[key].remoteConfig = { rev, data: cfgBody };
+      const cfgName = typeof body.name === "string" ? body.name.trim().slice(0, 50) : "";
+      userStates[key].remoteConfig = { rev, data: cfgBody, name: cfgName };
       return sendJson(res, 200, { ok: true, configRev: rev });
     }
 
     if (pathname === "/api/remote/config" && req.method === "GET") {
       const st0 = userStates[key] || {};
       const ok = retained(st0);
-      const pushed = st0.remoteConfig || null;
       const seen = st0.scriptProfile || null;
-      const newest = pushed && (!seen || pushed.rev >= seen.rev) ? pushed : seen;
-      return sendJson(res, 200, { retained: ok, expiresAt: ok ? Math.max(st0.lastScriptContact || 0, st0.updatedAt || 0) + RETAIN_MS : 0, rev: newest ? newest.rev : 0, config: ok && newest ? newest.data : null });
+      return sendJson(res, 200, { retained: ok, expiresAt: ok ? Math.max(st0.lastScriptContact || 0, st0.updatedAt || 0) + RETAIN_MS : 0, rev: seen ? seen.rev : 0, snapshot: ok && seen ? seen.data : null });
     }
 
     const remote = remotes.get(key);
