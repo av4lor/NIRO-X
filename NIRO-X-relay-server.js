@@ -13,7 +13,7 @@ const DASHBOARD_FILE = path.join(__dirname, DASHBOARD_CANDIDATES.find(n => fs.ex
 const LOGO_FILE = path.join(__dirname, "NIRO-X_Logo.webp");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 const NATRO_DIR = path.join(__dirname, "assets", "natro");
-const DASHBOARD_URL = process.env.NIROX_DASHBOARD_URL || "https://mist-v4.onrender.com/";
+const DASHBOARD_URL = process.env.NIROX_DASHBOARD_URL || "https://niro-x.onrender.com/";
 const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
@@ -182,7 +182,7 @@ const thumbCache = new Map();
 
 // Upright (non-rotated) 5-point 3D star matching the Session tab SVG
 const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -78 148 148" width="256" height="256"><path transform="translate(5 7)" d="${STAR_D}" fill="#8e8e96"/><path d="${STAR_D}" fill="#f2f2f3"/></svg>`;
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><image href="/NIRO-X_Logo.webp" width="360" height="360"/></svg>`;
 
 // High-resolution transparent Tabby Bee face SVG (preserves forehead stripes & features on Event Bee green background)
 const TABBY_FACE_SVG =
@@ -607,16 +607,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   if ((pathname === "/logo.svg" || pathname === "/favicon.ico" || pathname === "/favicon.svg") && req.method === "GET") {
-    res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
-    return res.end(LOGO_SVG);
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
   if (["/NIRO-X_Logo.png", "/NIRO-X_Logo.png"].includes(pathname) && req.method === "GET") {
-    const candidates = [path.join(__dirname, "NIRO-X_Logo.png"), path.join(__dirname, "NIRO-X_Logo.png")];
+    const candidates = [path.join(__dirname, "NIRO-X_Logo.png")];
     const found = candidates.find((f) => fs.existsSync(f));
     if (!found) {
-      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" });
-      return res.end(LOGO_SVG);
+      res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
+      return fs.createReadStream(LOGO_FILE).pipe(res);
     }
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
     return fs.createReadStream(found).pipe(res);
@@ -624,8 +624,8 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/NIRO-X_Logo.webp" && req.method === "GET") {
     if (!fs.existsSync(LOGO_FILE)) {
-      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
-      return res.end(LOGO_SVG);
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      return res.end("Logo asset missing");
     }
     res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
     return fs.createReadStream(LOGO_FILE).pipe(res);

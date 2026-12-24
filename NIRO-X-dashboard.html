@@ -225,6 +225,7 @@
   .foot-actions { display: flex; justify-content: space-between; padding-top: 20px; }
 
   /* Amulets & Blender cards (Account Details + Session) */
+  .hdr-png { width: 20px; height: 20px; object-fit: contain; vertical-align: -5px; }
   .amulets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
   .amulet-card {
     background: color-mix(in srgb, var(--c1) 92%, #000); border: 1px solid var(--bd); border-radius: 13px;
@@ -598,12 +599,12 @@
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#60a5fa">&#9670;</span> Amulets</span><span class="sub">Current equipped amulets & stats</span></h3>
+      <h3><span class="hdr-ic"><img class="hdr-png" data-icon="ssa" alt=""> Amulets</span><span class="sub">Current equipped amulets & stats</span></h3>
       <div id="amuletsWrap"><div class="empty">Waiting for your amulets.</div></div>
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#f59e0b">&#9711;</span> Blender</span><span class="sub">Active craft</span></h3>
+      <h3><span class="hdr-ic"><img class="hdr-png" data-icon="blender" alt=""> Blender</span><span class="sub">Active craft</span></h3>
       <div id="blenderWrap"><div class="empty">Waiting for blender data.</div></div>
     </div>
 
@@ -637,12 +638,12 @@
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#60a5fa">&#9670;</span> Amulets</span><span class="sub">Equipped amulets & live stats</span></h3>
+      <h3><span class="hdr-ic"><img class="hdr-png" data-icon="ssa" alt=""> Amulets</span><span class="sub">Equipped amulets & live stats</span></h3>
       <div id="acctAmuletsWrap"><div class="empty">Waiting for your amulets.</div></div>
     </div>
 
     <div class="card">
-      <h3><span class="hdr-ic"><span style="color:#f59e0b">&#9711;</span> Blender</span><span class="sub">Current blender crafting</span></h3>
+      <h3><span class="hdr-ic"><img class="hdr-png" data-icon="blender" alt=""> Blender</span><span class="sub">Current blender crafting</span></h3>
       <div id="acctBlenderWrap"><div class="empty">Waiting for blender data.</div></div>
     </div>
   </section>
@@ -779,7 +780,7 @@ const LOGO_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `` +
   `<path fill="#ffffff" d="${STAR_D}"/></svg>`
 );
-document.querySelector('link[rel="icon"]').href = LOGO_URI;
+document.querySelector('link[rel="icon"]').href = "/NIRO-X_Logo.webp";
 
 const TABBY_FACE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
@@ -1208,6 +1209,17 @@ function parseAmuletStat(entry) {
   return [s, ""];
 }
 
+const GAME_ICONS = { ssa: "Supreme Star Amulet", blender: "Blender" };
+function gameIcon(img, id) {
+  img.alt = GAME_ICONS[id];
+  img.onerror = async () => {
+    img.onerror = null;
+    const url = await fetchWikiImage(GAME_ICONS[id]);
+    if (url) img.src = url;
+  };
+  img.src = `/assets/sprites/${id}.png`;
+}
+
 function renderAmuletsInto(wrapId, amulets) {
   const wrap = document.getElementById(wrapId);
   if (!wrap) return;
@@ -1230,7 +1242,7 @@ function renderAmuletsInto(wrapId, amulets) {
     const ico = document.createElement("div");
     ico.className = "amulet-ico";
     const img = document.createElement("img");
-    attachImg(img, { name, kind: "amulet", assetId: item.assetId || item.iconId, url: item.iconUrl || item.image });
+    gameIcon(img, "ssa");
     ico.appendChild(img);
     const title = document.createElement("div");
     title.className = "amulet-title";
@@ -1246,7 +1258,7 @@ function renderAmuletsInto(wrapId, amulets) {
       passives.forEach(p => {
         const pd = document.createElement("div");
         pd.className = "amulet-passive";
-        pd.textContent = "★ " + String(p);
+        pd.textContent = String(p);
         body.appendChild(pd);
       });
       stats.forEach(st => {
@@ -1285,14 +1297,14 @@ function renderBlenderInto(wrapId, bl) {
   const ico = document.createElement("div");
   ico.className = "blender-ico";
   const img = document.createElement("img");
-  attachImg(img, { name: bl.item, kind: "item", assetId: bl.assetId, url: bl.iconUrl });
+  gameIcon(img, "blender");
   ico.appendChild(img);
   const meta = document.createElement("div");
   meta.className = "blender-meta";
   meta.innerHTML =
     `<div class="blender-top"><span class="blender-name"></span><span class="blender-pill">${done.toLocaleString()} / ${total.toLocaleString()}</span></div>` +
     `<div class="blender-bar"><div style="width:${pct.toFixed(1)}%"></div></div>` +
-    (timeText ? `<div class="blender-time">&#128339; <span></span></div>` : "");
+    (timeText ? `<div class="blender-time"><span></span></div>` : "");
   meta.querySelector(".blender-name").textContent = bl.item;
   if (timeText) meta.querySelector(".blender-time span").textContent = timeText;
   card.append(ico, meta);
@@ -1892,9 +1904,10 @@ function renderOverview(s, hasData) {
   applyThemeObj(NIROX_THEMES.find(x => x.name === (lsGet("niro_theme") || "Dark")) || NIROX_THEMES.find(x => x.name === "Dark"));
   const bg = lsGet("niro_bg"); if (bg) setBgMode(bg);
   document.getElementById("apiKeyInput").value = getApiKey();
+  document.querySelectorAll("img[data-icon]").forEach(img => gameIcon(img, img.dataset.icon));
   stripVar(); initRecipes(); calcBond(); calcTickets(); drawCharts(); refreshStars();
-  document.getElementById("bootStar").innerHTML = star3d(54);
-  document.getElementById("logoStar").innerHTML = star3d(28);
+  document.getElementById("bootStar").innerHTML = '<img src="/NIRO-X_Logo.webp" alt="" style="width:54px;height:54px;object-fit:contain">';
+  document.getElementById("logoStar").innerHTML = '<img src="/NIRO-X_Logo.webp" alt="NIRO-X" style="width:30px;height:30px;object-fit:contain">';
   const bar = document.getElementById("bootBar"), b = document.getElementById("boot");
   requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%"));
   setTimeout(() => document.getElementById("bootTxt").textContent = "Ready", 1300);
