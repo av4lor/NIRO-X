@@ -864,6 +864,16 @@ const server = http.createServer(async (req, res) => {
       remote.queue.push(cmd);
       return sendJson(res, 200, { ok: true, id: cmd.id });
     }
+    if (pathname === "/api/remote/craft" && req.method === "POST") {
+      if (!online) return sendJson(res, 409, { error: syncOnline ? "Script is synced, waiting for remote poll" : "Script is not connected" });
+      const recipe = typeof body.recipe === "string" ? body.recipe.trim().slice(0, 80) : "";
+      if (!recipe) return sendJson(res, 400, { error: "Recipe required" });
+      const count = Math.min(500, Math.max(1, Math.floor(Number(body.count) || 1)));
+      if (liveQueue(remote).length >= 100) return sendJson(res, 429, { error: "Too many queued changes" });
+      const cmd = { id: crypto.randomBytes(8).toString("hex"), type: "craft", recipe, count, at: Date.now() };
+      remote.queue.push(cmd);
+      return sendJson(res, 200, { ok: true, id: cmd.id });
+    }
     return sendJson(res, 404, { error: "Not found" });
   }
 
