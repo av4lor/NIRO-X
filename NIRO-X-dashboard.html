@@ -981,6 +981,7 @@ function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); 
 function extractAssetId(val) { const m = String(val || "").match(/rbxassetid:\/\/(\d+)/i) || String(val || "").match(/^(\d{5,})$/); return m ? m[1] : null; }
 function normalizeWikiTitle(name) {
   const n = String(name || "").trim(), l = n.toLowerCase();
+  if (/amulet$/i.test(n)) return n;
   if (l.includes("star amulet")) return "Star Amulet";
   if (l.includes("ant amulet")) return "Ant Amulet";
   if (l.includes("moon amulet")) return "Moon Amulet";
@@ -1065,7 +1066,7 @@ function attachImg(imgEl, opts = {}) {
   if (location.protocol !== "file:" && clean) {
     if (kind === "nectar") queue.push(natro(name.replace(/\s*Nectar$/i, "") + " Nectar", "nectar"), natro(name, "nectar"));
     else if (kind === "field") queue.push(`/assets/fields/${encodeURIComponent(FIELD_FILES[String(name).trim().toLowerCase()] || String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}.png`);
-    else if (kind === "planter" || kind === "buff" || kind === "item" || kind === "natro") queue.push(natro(name, kind));
+    else if (kind === "planter" || kind === "buff" || kind === "item" || kind === "natro" || kind === "amulet") queue.push(natro(name, kind));
   }
   imgEl.alt = name;
   let triedWiki = false;
@@ -1268,9 +1269,11 @@ function renderAmuletsInto(wrapId, amulets) {
   grid.className = "amulets-grid";
   amulets.forEach(am => {
     const item = typeof am === "string" ? { name: am } : am;
-    const kind = String(item.name || "Amulet");
+    const rawName = String(item.name || "Amulet").trim();
+    const kind = /amulet$/i.test(rawName) ? rawName : `${rawName} Amulet`;
     const tier = String(item.tier || "").trim();
-    const title = tier && !kind.toLowerCase().startsWith(tier.toLowerCase()) ? `${tier} ${kind}` : kind;
+    const tierless = /^(moon|supreme)/i.test(rawName);
+    const title = tier && !tierless && !kind.toLowerCase().startsWith(tier.toLowerCase()) ? `${tier} ${kind}` : kind;
     const stats = Array.isArray(item.stats) ? item.stats : [];
     const passives = Array.isArray(item.passives) ? item.passives : (item.passive ? [item.passive] : []);
     const card = document.createElement("div");
@@ -1285,8 +1288,8 @@ function renderAmuletsInto(wrapId, amulets) {
     ico.className = "amulet-ico";
     const img = document.createElement("img");
     img.alt = title;
-    img.src = "/assets/sprites/ssa.png";
     ico.appendChild(img);
+    attachImg(img, { name: title, fallbackTitle: title, kind: "amulet" });
     const titleEl = document.createElement("div");
     titleEl.className = "amulet-title";
     titleEl.textContent = title;

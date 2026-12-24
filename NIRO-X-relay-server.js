@@ -315,8 +315,9 @@ function natroLookup(name, kind) {
           const sz = pngSize(path.join(NATRO_DIR, f));
           if (sz && (Math.min(sz.w, sz.h) < 44 || Math.max(sz.w, sz.h) / Math.max(1, Math.min(sz.w, sz.h)) > 1.35)) continue;
         }
-        natroIndex.set(low, base);
-        if (low.startsWith("pbm") && !natroIndex.has(low.slice(3))) natroIndex.set(low.slice(3), base);
+        const compact = low.replace(/[^a-z0-9]/g, "");
+        natroIndex.set(compact, base);
+        if (compact.startsWith("pbm") && !natroIndex.has(compact.slice(3))) natroIndex.set(compact.slice(3), base);
       }
     } catch {}
     natroIndexAt = now;
