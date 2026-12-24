@@ -172,8 +172,8 @@ async function nectarIcon(name) {
   return await natroIcon([`pbm${key}`, `${key}vial`]);
 }
 const BUFF_KEYS = {
-  "baby love": "babylove", babylove: "babylove", "bear morph": "bear", bear: "bear",
-  "polar power": "bear", polarpower: "bear", "mondo bubbles": "mondo", mondobubbles: "mondo",
+  "baby love": "babylove", babylove: "babylove", "bear morph": "bearmorph", bearmorph: "bearmorph",
+  "polar power": "polarpower", polarpower: "polarpower", "mondo bubbles": "mondo", mondobubbles: "mondo",
   boost: "boost", "red boost": "boost", "blue boost": "boost", "white boost": "boost",
   haste: "haste", "red haste": "haste", "blue haste": "haste", focus: "focus", inspire: "inspire",
   "bomb combo": "bombcombo", bombcombo: "bombcombo", "balloon aura": "balloonaura", balloonaura: "balloonaura",
@@ -356,7 +356,8 @@ const BAR_ROWS = [
   { keys: ["Festive Mark"], color: "#b03a30", icon: "festivemark" },
   { keys: ["Pop Star"], color: "#0b84d8", icon: "popstar" },
   { keys: ["Melody"], color: "#d8d8d8", icon: "melody" },
-  { keys: ["Bear Morph", "Polar Power"], color: "#a06a40", icon: "bear" },
+  { keys: ["Bear Morph"], color: "#a06a40", icon: "bear" },
+  { keys: ["Polar Power"], color: "#7a4f2c", icon: "bear" },
   { keys: ["Baby Love"], color: "#74c8d8", icon: "babylove" },
   { keys: ["JB Share"], color: "#e8b8f0", icon: "jbshare" },
   { keys: ["Guiding Star"], color: "#ffe680", icon: "guiding" },

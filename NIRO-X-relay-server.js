@@ -11,7 +11,6 @@ const PORT = process.env.PORT || 3000;
 const DASHBOARD_CANDIDATES = ["NIRO-X-dashboard.html", "NIRO-X-dashboard.html"];
 const DASHBOARD_FILE = path.join(__dirname, DASHBOARD_CANDIDATES.find(n => fs.existsSync(path.join(__dirname, n))) || DASHBOARD_CANDIDATES[0]);
 const LOGO_FILE = path.join(__dirname, "NIRO-X_Logo.webp");
-const FAVICON_FILE = path.join(__dirname, "NIRO-X_Favicon.png");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 const NATRO_DIR = path.join(__dirname, "assets", "natro");
 const DASHBOARD_URL = process.env.NIROX_DASHBOARD_URL || "https://niro-x.onrender.com/";
@@ -19,6 +18,12 @@ const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
 const ONLINE_WINDOW_MS = 15000;
+const RETAIN_MS = 12 * 60 * 60 * 1000;
+
+function retained(st) {
+  const t = Math.max(st.lastScriptContact || 0, st.updatedAt || 0);
+  return t > 0 && Date.now() - t <= RETAIN_MS;
+}
 
 function httpGetText(url, redirectsLeft = 3) {
   return new Promise((resolve, reject) => {
@@ -183,7 +188,7 @@ const thumbCache = new Map();
 
 // Upright (non-rotated) 5-point 3D star matching the Session tab SVG
 const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><image href="/NIRO-X_Logo.png" width="360" height="360"/></svg>`;
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -78 148 148" width="256" height="256"><path transform="translate(5 7)" d="${STAR_D}" fill="#8e8e96"/><path d="${STAR_D}" fill="#f2f2f3"/></svg>`;
 
 // High-resolution transparent Tabby Bee face SVG (preserves forehead stripes & features on Event Bee green background)
 const TABBY_FACE_SVG =
@@ -469,11 +474,8 @@ async function resolveBeeFace(rawName) {
   const lname = name.toLowerCase();
   // Always serve the updated high-res Tabby Bee SVG (bypassing old hivefaces / sprite sheet face)
   if (lname.replace(/[^a-z]/g, "").replace(/bee$/, "") === "tabby") {
-    const tabbyPng = path.join(HIVE_FACE_DIR, "tabby-bee.png");
-    const tabbyBuf = fs.existsSync(tabbyPng) ? fs.readFileSync(tabbyPng) : TABBY_FACE_BUF;
-    const tabbyType = tabbyBuf === TABBY_FACE_BUF ? "image/svg+xml" : "image/png";
-    beeFaceCache.set(lname, { buf: tabbyBuf, type: tabbyType, exp: Date.now() + 30 * 24 * 3600 * 1000 });
-    return tabbyBuf;
+    beeFaceCache.set(lname, { buf: TABBY_FACE_BUF, type: "image/svg+xml", exp: Date.now() + 30 * 24 * 3600 * 1000 });
+    return TABBY_FACE_BUF;
   }
   const now = Date.now();
   const hit = beeFaceCache.get(lname);
@@ -610,22 +612,17 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(DASHBOARD_FILE).pipe(res);
   }
 
-  if ((pathname === "/NIRO-X_Favicon.png" || pathname === "/favicon.ico" || pathname === "/favicon.png") && req.method === "GET") {
-    if (!fs.existsSync(FAVICON_FILE)) return sendJson(res, 404, { error: "Favicon missing" });
-    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
-    return fs.createReadStream(FAVICON_FILE).pipe(res);
-  }
-  if (pathname === "/logo.svg" && req.method === "GET") {
-    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
-    return fs.createReadStream(LOGO_FILE).pipe(res);
+  if ((pathname === "/logo.svg" || pathname === "/favicon.ico" || pathname === "/favicon.svg") && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
+    return res.end(LOGO_SVG);
   }
 
   if (["/NIRO-X_Logo.png", "/NIRO-X_Logo.png"].includes(pathname) && req.method === "GET") {
-    const candidates = [path.join(__dirname, "NIRO-X_Logo.png")];
+    const candidates = [path.join(__dirname, "NIRO-X_Logo.png"), path.join(__dirname, "NIRO-X_Logo.png")];
     const found = candidates.find((f) => fs.existsSync(f));
     if (!found) {
-      res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
-      return fs.createReadStream(LOGO_FILE).pipe(res);
+      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" });
+      return res.end(LOGO_SVG);
     }
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
     return fs.createReadStream(found).pipe(res);
@@ -633,17 +630,17 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/NIRO-X_Logo.webp" && req.method === "GET") {
     if (!fs.existsSync(LOGO_FILE)) {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      return res.end("Logo asset missing");
+      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
+      return res.end(LOGO_SVG);
     }
-    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
     return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
   if (pathname === "/NIRO-X-graphs.png" && req.method === "GET") {
     const graphFile = path.join(__dirname, "NIRO-X-graphs.png");
     if (fs.existsSync(graphFile)) {
-      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
       return fs.createReadStream(graphFile).pipe(res);
     }
   }
@@ -654,7 +651,7 @@ const server = http.createServer(async (req, res) => {
     if (target.startsWith(safeBase + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
       const ext = path.extname(target).toLowerCase();
       const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : ext === ".svg" ? "image/svg+xml" : "application/octet-stream";
-      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
+      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
       return fs.createReadStream(target).pipe(res);
     }
     return sendJson(res, 404, { error: "Asset not found" });
@@ -673,12 +670,12 @@ const server = http.createServer(async (req, res) => {
       // cells (coloured backgrounds), so it is skipped for item icons.
       const cellBuf = (kind === "item" || kind === "amulet") ? null : await spriteLookupNatro(name, kind);
       if (cellBuf) {
-        res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
+        res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
         return res.end(cellBuf);
       }
     }
     if (!file || !fs.existsSync(file)) return sendJson(res, 404, { error: "Asset not found" });
-    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
     return fs.createReadStream(file).pipe(res);
   }
 
@@ -725,7 +722,7 @@ const server = http.createServer(async (req, res) => {
     const entry = beeFaceCache.get(rawName.trim().toLowerCase());
     res.writeHead(200, {
       "Content-Type": (entry && entry.type) || "image/png",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "public, max-age=86400",
       "Access-Control-Allow-Origin": "*",
     });
     return res.end(buf);
@@ -738,7 +735,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const imgUrl = await resolveRobloxThumb(id, type);
       if (!imgUrl) return sendJson(res, 404, { error: "Thumbnail not found" });
-      res.writeHead(302, { Location: imgUrl, "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" });
+      res.writeHead(302, { Location: imgUrl, "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" });
       return res.end();
     } catch {
       return sendJson(res, 502, { error: "Failed to fetch Roblox thumbnail" });
@@ -776,6 +773,7 @@ const server = http.createServer(async (req, res) => {
     const key = getKeyFromReq(req, fullUrl);
     if (!key || !userStates[key]) return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
     const st = userStates[key];
+    if (!retained(st)) return sendJson(res, 200, { ...blankState(), online: false, keyBound: true, expired: true });
     const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
     return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
   }
@@ -789,18 +787,46 @@ const server = http.createServer(async (req, res) => {
       if (!keyAllowed(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
       const remote = remoteFor(key);
       remote.lastPoll = Date.now();
+      if (!userStates[key]) userStates[key] = blankState();
+      userStates[key].lastScriptContact = Date.now();
+      if (data.profile && typeof data.profile === "object" && !Array.isArray(data.profile)) {
+        userStates[key].scriptProfile = { rev: Date.now(), data: data.profile };
+      }
       if (Array.isArray(data.controls)) { remote.controls = data.controls.slice(0, 1500); remote.rev += 1; }
       for (const ack of Array.isArray(data.acks) ? data.acks : []) {
         remote.queue = remote.queue.filter((c) => c.id !== ack.id);
         remote.results.push({ id: String(ack.id), ok: ack.ok === true, error: ack.error ? String(ack.error).slice(0, 120) : "" });
       }
       const commands = liveQueue(remote).map(({ at, ...c }) => c);
-      return sendJson(res, 200, { commands, wantControls: !remote.controls });
+      const stored = userStates[key] && userStates[key].remoteConfig;
+      const configRev = stored ? stored.rev : 0;
+      const payload = { commands, wantControls: !remote.controls, configRev };
+      if (stored && Number(data.configRev) !== configRev) payload.config = stored.data;
+      return sendJson(res, 200, payload);
     }
 
     const body = req.method === "POST" ? await readBody(req) : null;
     const key = getKeyFromReq(req, fullUrl, body);
     if (!keyAllowed(key)) { remoteFail(req); return sendJson(res, 401, { error: "Invalid dashboard key" }); }
+    if (pathname === "/api/remote/config" && req.method === "POST") {
+      const cfgBody = body && body.config;
+      if (!cfgBody || typeof cfgBody !== "object" || Array.isArray(cfgBody)) return sendJson(res, 400, { error: "Config must be an object" });
+      if (JSON.stringify(cfgBody).length > 200000) return sendJson(res, 413, { error: "Config too large" });
+      if (!userStates[key]) userStates[key] = blankState();
+      const rev = Date.now();
+      userStates[key].remoteConfig = { rev, data: cfgBody };
+      return sendJson(res, 200, { ok: true, configRev: rev });
+    }
+
+    if (pathname === "/api/remote/config" && req.method === "GET") {
+      const st0 = userStates[key] || {};
+      const ok = retained(st0);
+      const pushed = st0.remoteConfig || null;
+      const seen = st0.scriptProfile || null;
+      const newest = pushed && (!seen || pushed.rev >= seen.rev) ? pushed : seen;
+      return sendJson(res, 200, { retained: ok, expiresAt: ok ? Math.max(st0.lastScriptContact || 0, st0.updatedAt || 0) + RETAIN_MS : 0, rev: newest ? newest.rev : 0, config: ok && newest ? newest.data : null });
+    }
+
     const remote = remotes.get(key);
     const st = userStates[key];
     const syncOnline = !!(st && st.updatedAt && (Date.now() - st.updatedAt <= ONLINE_WINDOW_MS));
@@ -813,7 +839,8 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/remote" && req.method === "GET") {
       const pending = liveQueue(remote).map((c) => c.id);
       const since = Number(fullUrl.searchParams.get("rev") || -1);
-      return sendJson(res, 200, { online, syncOnline, rev: remote.rev, controls: since === remote.rev ? undefined : remote.controls, results: remote.results, pending });
+      const stored = st && st.remoteConfig;
+      return sendJson(res, 200, { online, syncOnline, rev: remote.rev, controls: since === remote.rev ? undefined : remote.controls, results: remote.results, pending, configRev: stored ? stored.rev : 0 });
     }
 
     if (pathname === "/api/remote/command" && req.method === "POST") {
