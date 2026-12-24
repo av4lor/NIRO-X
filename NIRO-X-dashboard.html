@@ -449,13 +449,16 @@
   body.hide-private #acctName, body.hide-private #acctAvatar, body.hide-private #apiKeyInput { filter: blur(7px); }
   @media (max-width: 600px) {
     html, body { overflow-x: hidden; }
-    .hdr { height: auto !important; min-height: 56px; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
-    .hdr-l, .hdr-r { gap: 10px; flex-wrap: wrap; min-width: 0; }
-    .hdr-l { flex: 1 1 100%; }
-    .hdr-r { flex: 1 1 100%; justify-content: flex-end; }
-    .logo { font-size: 18px; letter-spacing: -0.5px; }
-    .logo-img { width: 24px; height: 24px; }
+    .hdr { height: 56px !important; flex-wrap: nowrap; padding: 0 10px; gap: 6px; }
+    .hdr-l { gap: 8px; min-width: 0; flex: 1 1 auto; }
+    .hdr-r { gap: 2px; flex: 0 0 auto; }
+    .logo { font-size: 16px; letter-spacing: -0.5px; gap: 6px; }
+    .logo-img { width: 26px; height: 26px; }
+    .logo-img img { height: 26px !important; }
     .vsep { display: none; }
+    .hdr-r .ghost { font-size: 0; padding: 8px; }
+    .hdr-r .ghost svg { width: 18px; height: 18px; }
+    .pagemenu .pm-btn { font-size: 14px; }
     main { padding: 14px 10px 40px; }
     .card { padding: 14px; }
     .card h3 { flex-wrap: wrap; gap: 6px; }
@@ -494,6 +497,9 @@
   .chip-primary { background: var(--am) !important; color: #111 !important; border-color: var(--am) !important; }
   .cfg-ta { width: 100%; min-height: 240px; resize: vertical; box-sizing: border-box; background: var(--c1) !important; color: var(--tx) !important; border: 1px solid var(--bd) !important; border-radius: 10px !important; padding: 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; outline: none; }
   .cfg-ta:focus { border-color: var(--am) !important; }
+  .star-logo { display: block; height: 180px; width: auto; max-width: 100%; margin: 0 auto; object-fit: contain; }
+  .hero .star-logo { height: 170px; }
+  .ovstar .star-logo { height: 120px; }
   .rm-cfg-note { font-size: 12.5px; color: var(--mu); margin: 0 0 4px; }
   .rm-cfg-msg { font-size: 12.5px; color: var(--mu); margin-top: 8px; min-height: 16px; }
 </style>
@@ -525,9 +531,9 @@
     </div>
   </div>
   <div class="hdr-r">
-    <button class="ghost" onclick="openTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Theme</button>
+    <button class="ghost" onclick="openTheme()" aria-label="Theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Theme</button>
     <span class="vsep"></span>
-    <button class="ghost" onclick="document.body.classList.toggle('hide-private')"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 6.7A12 12 0 0 0 2.5 12c1 2 4.5 6 9.5 6a9.7 9.7 0 0 0 3.4-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button>
+    <button class="ghost" onclick="document.body.classList.toggle('hide-private')" aria-label="Hide private info"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 6.7A12 12 0 0 0 2.5 12c1 2 4.5 6 9.5 6a9.7 9.7 0 0 0 3.4-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button>
   </div>
 </header>
 <div style="display:none"><div id="themeRow"></div><select id="bgModeSel" onchange="setBgMode(this.value)"><option value="none">None</option></select></div>
@@ -814,7 +820,7 @@ const LOGO_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `` +
   `<path fill="#ffffff" d="${STAR_D}"/></svg>`
 );
-document.querySelector('link[rel="icon"]').href = "/NIRO-X_Logo.png";
+document.querySelector('link[rel="icon"]').href = "/NIRO-X_Favicon.png";
 
 const TABBY_FACE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
@@ -1046,12 +1052,13 @@ function attachImg(imgEl, opts = {}) {
   const kind = ICON_KINDS.has(String(opts.kind || "").toLowerCase()) ? String(opts.kind).toLowerCase() : "auto";
   const clean = natroIconKey(name), queue = [];
   const natro = (n, k) => `/assets/natro/${encodeURIComponent(natroIconKey(n))}.png?kind=${encodeURIComponent(k)}`;
+  const FIELD_FILES = { "blue flower field": "Blue Flower", "mountain top field": "mountain top", "pine tree forest": "pine tree", "pineapple patch": "pineapple", "pepper patch": "pepper", "stump field": "stump", "spider field": "spider", "bamboo field": "bamboo", "strawberry field": "strawberry", "sunflower field": "sunflower", "dandelion field": "dandelion", "mushroom field": "mushroom", "clover field": "clover", "cactus field": "cactus", "coconut field": "coconut", "pumpkin patch": "pumpkin", "rose field": "rose" };
   if (opts.url && /^https?:\/\//i.test(opts.url)) queue.push(opts.url);
   const aid = extractAssetId(opts.assetId || opts.url);
   if (aid) queue.push(`/api/rblx-thumb?id=${aid}`);
   if (location.protocol !== "file:" && clean) {
     if (kind === "nectar") queue.push(natro(name.replace(/\s*Nectar$/i, "") + " Nectar", "nectar"), natro(name, "nectar"));
-    else if (kind === "field") queue.push(`/assets/fields/${encodeURIComponent(String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}.png`);
+    else if (kind === "field") queue.push(`/assets/fields/${encodeURIComponent(FIELD_FILES[String(name).trim().toLowerCase()] || String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-"))}.png`);
     else if (kind === "planter" || kind === "buff" || kind === "item" || kind === "natro") queue.push(natro(name, kind));
   }
   imgEl.alt = name;
@@ -1862,9 +1869,9 @@ window.addEventListener("load", () => { stripVar(); layoutStrip(); layoutHeroStr
 function refreshStars() {
   if (currentState) drawArea("ovChart", currentState?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66");
   const heroStar = document.querySelector(".hero svg.star");
-if (heroStar && !heroStar.querySelector(".hero-strip")) heroStar.insertAdjacentHTML("afterbegin", `<g class="hero-strip">${ribbons(240, 190, 12).replace(/rbg/g, "rbgHero")}</g>`);
+if (heroStar) heroStar.outerHTML = '<img class="star-logo" src="/NIRO-X_Logo.png" alt="NIRO-X">';
 
-document.getElementById("ovStar").innerHTML = ribbons(228, 192, 12).replace(/rbg/g, "rbgStar") + `<foreignObject x="30" y="12" width="168" height="168"><div xmlns="http://www.w3.org/1999/xhtml">${star3d(161)}</div></foreignObject>`;
+document.getElementById("ovStar").innerHTML = '<foreignObject x="8" y="0" width="212" height="130"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><img class="star-logo" src="/NIRO-X_Logo.png" alt="NIRO-X"></div></foreignObject>';
   layoutStrip();
 }
 const fpsBuf = [], ovPrev = {};
@@ -1928,8 +1935,8 @@ function renderOverview(s, hasData) {
   const bg = lsGet("niro_bg"); if (bg) setBgMode(bg);
   document.getElementById("apiKeyInput").value = getApiKey();
   stripVar(); initRecipes(); calcBond(); calcTickets(); drawCharts(); refreshStars();
-  document.getElementById("bootStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" width="54" height="54" style="display:block;object-fit:contain">';
-  document.getElementById("logoStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" width="30" height="30" style="display:block;object-fit:contain">';
+  document.getElementById("bootStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" style="display:block;height:120px;width:auto">';
+  document.getElementById("logoStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" style="display:block;height:40px;width:auto">';
   const bar = document.getElementById("bootBar"), b = document.getElementById("boot");
   requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%"));
   setTimeout(() => document.getElementById("bootTxt").textContent = "Ready", 1300);

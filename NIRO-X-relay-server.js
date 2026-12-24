@@ -628,6 +628,13 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(found).pipe(res);
   }
 
+  if (pathname === "/NIRO-X_Favicon.png" && req.method === "GET") {
+    const favFile = path.join(__dirname, "NIRO-X_Favicon.png");
+    if (!fs.existsSync(favFile)) return sendJson(res, 404, { error: "Favicon not found" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(favFile).pipe(res);
+  }
+
   if (pathname === "/NIRO-X_Logo.webp" && req.method === "GET") {
     if (!fs.existsSync(LOGO_FILE)) {
       res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
@@ -645,7 +652,9 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if ((pathname.startsWith("/assets/planters/") || pathname.startsWith("/assets/nectars/") || pathname.startsWith("/assets/fields/") || pathname.startsWith("/assets/sprites/") || pathname.startsWith("/assets/hivefaces/")) && req.method === "GET") {
-    const rel = pathname.replace(/^\/+/, "");
+    let decodedPath = pathname;
+    try { decodedPath = decodeURIComponent(pathname); } catch {}
+    const rel = decodedPath.replace(/^\/+/, "");
     const safeBase = path.join(__dirname, "assets");
     const target = path.resolve(__dirname, rel);
     if (target.startsWith(safeBase + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
