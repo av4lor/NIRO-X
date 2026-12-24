@@ -182,7 +182,7 @@ const thumbCache = new Map();
 
 // Upright (non-rotated) 5-point 3D star matching the Session tab SVG
 const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
-const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><image href="/NIRO-X_Logo.webp" width="360" height="360"/></svg>`;
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><image href="/NIRO-X_Logo.png" width="360" height="360"/></svg>`;
 
 // High-resolution transparent Tabby Bee face SVG (preserves forehead stripes & features on Event Bee green background)
 const TABBY_FACE_SVG =
@@ -607,7 +607,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if ((pathname === "/logo.svg" || pathname === "/favicon.ico" || pathname === "/favicon.svg") && req.method === "GET") {
-    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
     return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
@@ -627,14 +627,14 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404, { "Content-Type": "text/plain" });
       return res.end("Logo asset missing");
     }
-    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" });
     return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
   if (pathname === "/NIRO-X-graphs.png" && req.method === "GET") {
     const graphFile = path.join(__dirname, "NIRO-X-graphs.png");
     if (fs.existsSync(graphFile)) {
-      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
       return fs.createReadStream(graphFile).pipe(res);
     }
   }
@@ -645,7 +645,7 @@ const server = http.createServer(async (req, res) => {
     if (target.startsWith(safeBase + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
       const ext = path.extname(target).toLowerCase();
       const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : ext === ".svg" ? "image/svg+xml" : "application/octet-stream";
-      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
       return fs.createReadStream(target).pipe(res);
     }
     return sendJson(res, 404, { error: "Asset not found" });
@@ -664,12 +664,12 @@ const server = http.createServer(async (req, res) => {
       // cells (coloured backgrounds), so it is skipped for item icons.
       const cellBuf = (kind === "item" || kind === "amulet") ? null : await spriteLookupNatro(name, kind);
       if (cellBuf) {
-        res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+        res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
         return res.end(cellBuf);
       }
     }
     if (!file || !fs.existsSync(file)) return sendJson(res, 404, { error: "Asset not found" });
-    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
     return fs.createReadStream(file).pipe(res);
   }
 
@@ -716,7 +716,7 @@ const server = http.createServer(async (req, res) => {
     const entry = beeFaceCache.get(rawName.trim().toLowerCase());
     res.writeHead(200, {
       "Content-Type": (entry && entry.type) || "image/png",
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "public, max-age=3600",
       "Access-Control-Allow-Origin": "*",
     });
     return res.end(buf);
@@ -729,7 +729,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const imgUrl = await resolveRobloxThumb(id, type);
       if (!imgUrl) return sendJson(res, 404, { error: "Thumbnail not found" });
-      res.writeHead(302, { Location: imgUrl, "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" });
+      res.writeHead(302, { Location: imgUrl, "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" });
       return res.end();
     } catch {
       return sendJson(res, 502, { error: "Failed to fetch Roblox thumbnail" });

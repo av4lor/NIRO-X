@@ -35,8 +35,8 @@
     box-shadow: 0 1px 0 color-mix(in srgb, var(--hi) 6%, transparent), 0 10px 34px rgba(0,0,0,.2);
   }
   .hdr-l, .hdr-r { display: flex; align-items: center; gap: 18px; }
-  .logo { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 800; letter-spacing: -1px; color: var(--hi); user-select: none; }
-  .logo-img { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+  .logo { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 800; letter-spacing: -1px; color: var(--hi); user-select: none; }
+  .logo-img { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; }
   .vsep { width: 1px; height: 20px; background: var(--bd); }
   .pagemenu { position: relative; z-index: 61; }
   .pm-btn, .ghost {
@@ -170,7 +170,7 @@
   .ovpill { background: var(--bb); color: var(--bi); border-radius: 14px; padding: 10px 18px; font-weight: 600; font-size: 14px; }
   .ovbig { font-size: 64px; font-weight: 700; letter-spacing: -2.5px; margin: 18px 0 4px; position: relative; z-index: 2; font-variant-numeric: tabular-nums; line-height: 1.05; color: var(--hi); }
   .ovbig small { font-size: 26px; font-weight: 500; color: var(--mu); margin-left: 4px; }
-  .ovstar { position: absolute; right: -8px; top: 64px; width: 228px; height: 192px; pointer-events: none; z-index: 1; }
+  .ovstar { position: absolute; right: 18px; top: 58px; width: 176px; height: 196px; object-fit: contain; pointer-events: none; z-index: 1; }
   .ovstrip { position: absolute; pointer-events: none; z-index: 3; overflow: visible; }
   .sst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; }
   .earn { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -210,7 +210,7 @@
   .hero .k { font-size: 14px; color: var(--mu); margin-bottom: 10px; }
   .hero .v { font-size: 52px; font-weight: 500; letter-spacing: -2px; line-height: 1; color: var(--hi); font-variant-numeric: tabular-nums; }
   .hero .v small { font-size: 26px; color: var(--mu); margin-left: 6px; font-weight: 400; }
-  .hero svg.star { position: absolute; right: 6px; top: 8px; width: 170px; height: 150px; pointer-events: none; }
+  .hero .brand-hero-logo { position: absolute; right: 8px; top: 2px; width: 112px; height: 132px; object-fit: contain; pointer-events: none; opacity: .96; }
   .hero svg.star .hero-strip path { stroke-width: 1.6; }
   .row2 { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; border-bottom: 1px solid var(--bd); font-size: 15px; color: var(--mu); }
   .row2 b { font-size: 32px; font-weight: 400; letter-spacing: -1px; color: var(--hi); font-variant-numeric: tabular-nums; }
@@ -242,7 +242,9 @@
   .amulet-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
   .amulet-title { font-size: 13.5px; font-weight: 700; color: var(--hi); line-height: 1.25; }
   .amulet-body { border-top: 1px solid color-mix(in srgb, var(--bd) 65%, transparent); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
-  .amulet-passive { text-align: center; font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 3px; letter-spacing: .2px; }
+  .amulet-sec { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--mu); margin-top: 2px; }
+  .amulet-card.open { border-color: var(--ln); }
+  .amulet-passive { text-align: left; font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 3px; letter-spacing: .2px; }
   .amulet-stat { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
   .amulet-stat span { color: var(--mu); }
   .amulet-stat b { color: #4ade80; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
@@ -463,7 +465,7 @@
   .ovstar foreignObject { animation: starFloat 6s ease-in-out infinite; }
   @keyframes starFloat { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(2deg); } }
   @keyframes ribbonFlow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .hero svg.star g.float, .ovstar g, .ovstar foreignObject, .ovstar path, .ovstrip path { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ovstrip path { animation: none; } }
 
   .hero, .ovmain {
     background-image: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--am) 22%, transparent) 0, transparent 46%), radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--am2) 20%, transparent) 0, transparent 50%), linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) !important;
@@ -473,7 +475,7 @@
     animation: none !important;
   }
   .ovstrip, .hero-ov { display: none !important; }
-</style>
+@media (max-width: 600px){ .logo-img { width: 42px; height: 42px; } .logo { gap: 9px; font-size: 22px; } .ovstar { width: 132px; height: 156px; right: 4px; top: 76px; } .hero .brand-hero-logo { width: 88px; height: 108px; right: 0; } }\n</style>
 <link rel="icon" href="">
 </head>
 <body>
@@ -537,7 +539,7 @@
   <section class="page active" id="page-home">
     <div class="ovgrid">
       <div class="ovmain off" id="ovMain"><div class="grip"></div>
-        <svg class="ovstar" viewBox="0 0 228 192" id="ovStar"></svg>
+        <img class="ovstar" id="ovStar" src="/NIRO-X_Logo.png" alt="NIRO-X" aria-hidden="true">
         <div class="ovtop"><div class="ovst"><i></i><span id="ovSt">Offline</span></div><div class="ovpill" id="ovPill">&#9654; Waiting</div></div>
         <div class="ovbig" id="ovHph">&mdash;</div>
         <div class="ov2"><div><div class="ok">Total honey</div><div class="ov" id="ovTot">&mdash;</div></div><div><div class="ok">Uptime</div><div class="ov" id="ovUp">&mdash;</div></div></div>
@@ -579,7 +581,7 @@
         <div class="hero">
           <div><div class="k">Session honey</div><div class="v" id="sessHoney">&mdash;</div></div>
           <div><div class="k">Honey per hour</div><div class="v" id="honeyHr">&mdash;</div></div>
-          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient></defs><g transform="translate(120 96)"><g class="float"><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></g></svg>
+          <img class="brand-hero-logo" src="/NIRO-X_Logo.png" alt="NIRO-X">
         </div>
         <div class="row2"><span>Uptime</span><b id="kpiUptime">&mdash;</b></div>
         <div class="row2"><span>Current honey</span><b id="kpiHoney">&mdash;</b></div>
@@ -774,14 +776,9 @@
 </main>
 
 <script>
-const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
-const LOGO_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -78 148 148">` +
-  `` +
-  `<path fill="#ffffff" d="${STAR_D}"/></svg>`
-);
-document.querySelector('link[rel="icon"]').href = "/NIRO-X_Logo.webp";
+document.querySelector('link[rel="icon"]').href = "/NIRO-X_Logo.png";
 
+const STAR_D = "M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z";
 const TABBY_FACE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
   `<rect x="33" y="-6" width="11" height="31" rx="5.5" fill="#9ca3af"/>` +
@@ -1242,12 +1239,17 @@ function renderAmuletsInto(wrapId, amulets) {
     const ico = document.createElement("div");
     ico.className = "amulet-ico";
     const img = document.createElement("img");
-    gameIcon(img, "ssa");
+    if (/supreme/i.test(name)) gameIcon(img, "ssa"); else attachImg(img, { name });
     ico.appendChild(img);
     const title = document.createElement("div");
     title.className = "amulet-title";
     title.textContent = name;
     head.append(ico, title);
+    head.style.cursor = "pointer";
+    head.addEventListener("click", () => {
+      const b = card.querySelector(".amulet-body");
+      if (b) { b.hidden = !b.hidden; card.classList.toggle("open", !b.hidden); }
+    });
     card.appendChild(head);
 
     const stats = Array.isArray(item.stats) ? item.stats : [];
@@ -1255,12 +1257,25 @@ function renderAmuletsInto(wrapId, amulets) {
     if (passives.length || stats.length) {
       const body = document.createElement("div");
       body.className = "amulet-body";
+      body.hidden = true;
+      if (passives.length) {
+        const ph = document.createElement("div");
+        ph.className = "amulet-sec";
+        ph.textContent = "Passives";
+        body.appendChild(ph);
+      }
       passives.forEach(p => {
         const pd = document.createElement("div");
         pd.className = "amulet-passive";
-        pd.textContent = String(p);
+        pd.textContent = "\u2605 " + String(p);
         body.appendChild(pd);
       });
+      if (stats.length) {
+        const sh = document.createElement("div");
+        sh.className = "amulet-sec";
+        sh.textContent = "Stats";
+        body.appendChild(sh);
+      }
       stats.forEach(st => {
         const [lbl, val] = parseAmuletStat(st);
         const row = document.createElement("div");
@@ -1838,10 +1853,6 @@ window.addEventListener("resize", () => { layoutStrip(); layoutHeroStrip(); });
 window.addEventListener("load", () => { stripVar(); layoutStrip(); layoutHeroStrip(); });
 function refreshStars() {
   if (currentState) drawArea("ovChart", currentState?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66");
-  const heroStar = document.querySelector(".hero svg.star");
-if (heroStar && !heroStar.querySelector(".hero-strip")) heroStar.insertAdjacentHTML("afterbegin", `<g class="hero-strip">${ribbons(240, 190, 12).replace(/rbg/g, "rbgHero")}</g>`);
-
-document.getElementById("ovStar").innerHTML = ribbons(228, 192, 12).replace(/rbg/g, "rbgStar") + `<foreignObject x="30" y="12" width="168" height="168"><div xmlns="http://www.w3.org/1999/xhtml">${star3d(161)}</div></foreignObject>`;
   layoutStrip();
 }
 const fpsBuf = [], ovPrev = {};
@@ -1906,8 +1917,8 @@ function renderOverview(s, hasData) {
   document.getElementById("apiKeyInput").value = getApiKey();
   document.querySelectorAll("img[data-icon]").forEach(img => gameIcon(img, img.dataset.icon));
   stripVar(); initRecipes(); calcBond(); calcTickets(); drawCharts(); refreshStars();
-  document.getElementById("bootStar").innerHTML = '<img src="/NIRO-X_Logo.webp" alt="" style="width:54px;height:54px;object-fit:contain">';
-  document.getElementById("logoStar").innerHTML = '<img src="/NIRO-X_Logo.webp" alt="NIRO-X" style="width:30px;height:30px;object-fit:contain">';
+  document.getElementById("bootStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="" style="width:76px;height:76px;object-fit:contain">';
+  document.getElementById("logoStar").innerHTML = '<img src="/NIRO-X_Logo.png" alt="NIRO-X" style="width:48px;height:48px;object-fit:contain">';
   const bar = document.getElementById("bootBar"), b = document.getElementById("boot");
   requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%"));
   setTimeout(() => document.getElementById("bootTxt").textContent = "Ready", 1300);
