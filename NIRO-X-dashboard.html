@@ -240,6 +240,7 @@
     border: 1.5px solid var(--ac-tier, var(--am)); display: flex; align-items: center; justify-content: center;
   }
   .amulet-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
+.amulet-ico { border-radius: 50%; box-shadow: 0 0 0 2px var(--ac-tier, var(--am)); }
   .amulet-title { font-size: 13.5px; font-weight: 700; color: var(--hi); line-height: 1.25; }
   .amulet-body[hidden] { display: none !important; }
   .gtip { position:absolute; pointer-events:none; z-index:5; background:rgba(12,11,14,.94); border:1px solid rgba(255,255,255,.14); border-radius:8px; padding:7px 10px; font-size:12px; line-height:1.5; color:#f4f1ff; box-shadow:0 6px 18px rgba(0,0,0,.45); white-space:nowrap; }
@@ -659,7 +660,7 @@
       <h3>Graphs <span class="sub">Live NIRO-X telemetry · last hour</span></h3>
       <div id="gWrap" style="position:relative" hidden><canvas id="gCanvas" style="width:100%;display:block;border-radius:14px"></canvas><div id="gTip" class="gtip" hidden></div></div>
       <div id="natroEmpty" class="empty">Connect your Dashboard Key to see graphs.</div>
-      <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
+      <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button> <button class="btn-o" onclick="sendGraphToWebhook(this)">Send graph to webhook</button> <span id="gSendMsg" class="sub"></span></div>
     </div>
     <div class="card">
       <h3>Hive Balloon</h3>
@@ -1421,7 +1422,7 @@ let balloonClock = null;
 function renderBalloon(b) {
   const wrap = document.getElementById("balloonWrap"); if (!wrap) return;
   if (!b || typeof b !== "object") { balloonClock = null; wrap.innerHTML = `<div class="empty">Waiting for balloon data.</div>`; return; }
-  balloonClock = { sec: Math.max(0, Number(b.blessingSeconds) || 0), at: Date.now() };
+  balloonClock = { sec: Math.max(0, Number(b.blessingSeconds) || 0), at: Date.now(), mult: b.multiplier ? String(b.multiplier) : "" };
   wrap.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>Balloon pollen</span><span class="mono" style="color:var(--am)">${b.owned ? fmt(b.pollen) : "No balloon"}</span></div>` +
     `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-top:8px"><span>Balloon Blessing</span><span class="mono" id="balloonBless" style="color:var(--am)"></span></div>` +
     `<div class="prog"><div id="balloonBlessBar" style="width:0%"></div></div>`;
@@ -1431,7 +1432,7 @@ function tickBalloon() {
   const el = document.getElementById("balloonBless"), bar = document.getElementById("balloonBlessBar");
   if (!el || !balloonClock) return;
   const left = Math.max(0, balloonClock.sec - (Date.now() - balloonClock.at) / 1000);
-  el.textContent = left > 0 ? fmtTime(left) : "Inactive";
+  el.textContent = left > 0 ? (balloonClock.mult ? balloonClock.mult + " · " : "") + fmtTime(left) : "Inactive";
   if (bar) bar.style.width = Math.min(100, (left / 3600) * 100).toFixed(1) + "%";
 }
 setInterval(tickBalloon, 1000);
@@ -1980,6 +1981,27 @@ function saveNatroCard() {
   const cv = document.getElementById("gCanvas"); if (!cv || cv.hidden || !cv.width) return;
   const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "NIRO-X-graphs.png"; a.click();
 }
+function sendGraphToWebhook(btn) {
+  const cv = document.getElementById("gCanvas"), wrap = document.getElementById("gWrap"), msg = document.getElementById("gSendMsg");
+  const key = getApiKey();
+  const note = (t) => { if (msg) msg.textContent = t; };
+  if (!key || !cv || !wrap || wrap.hidden) { note("Connect your Dashboard Key and wait for graphs first."); return; }
+  btn.disabled = true;
+  note("Sending…");
+  cv.toBlob(async (blob) => {
+    try {
+      if (!blob) throw new Error("could not read the graph");
+      const r = await fetch("/api/webhook/graph?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "image/png" }, body: blob });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+      note("Graph sent to your webhook.");
+    } catch (e) {
+      note("Send failed: " + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }, "image/png");
+}
 function drawCharts() {
   const cv = document.getElementById("gCanvas"), wrap = document.getElementById("gWrap"), empty = document.getElementById("natroEmpty");
   if (!cv || !wrap || !empty) return;
@@ -2096,11 +2118,17 @@ function buildRecipeInputs() {
 async function craftRecipeRemote() {
   const name = document.getElementById("recSelect").value;
   const qty = Math.max(1, parseInt(document.getElementById("recQty").value) || 1);
+  const count = qty;
   const msg = document.getElementById("recCraftMsg");
   try {
     const r = await fetch("/api/remote/craft", { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": getApiKey() }, body: JSON.stringify({ recipe: name, count: qty }) });
     const j = await r.json().catch(() => ({}));
-    msg.textContent = r.ok ? "Craft sent to script" : (j.error || "Craft failed");
+    if (r.ok && j.id) {
+      window.niroCraftWait.set(j.id, count + "× " + name);
+      msg.textContent = "Craft sent to script, waiting for result";
+    } else {
+      msg.textContent = j.error || "Craft failed";
+    }
   } catch (e) {
     msg.textContent = "Craft failed";
   }
@@ -2353,6 +2381,7 @@ setInterval(fetchLiveState, 5000);
 })();
 
 /* Remote Script Control UI */
+window.niroCraftWait = new Map();
 (function(){
   let controls = [], rev = -1, online = false, tab = null, busy = false, lastKey = "";
   const waiting = new Map();
@@ -2467,6 +2496,14 @@ setInterval(fetchLiveState, 5000);
       } else {
         pill.className = "rm-pill"; status.textContent = "Script offline";
         document.getElementById("rmBody").style.opacity = 0.6;
+      }
+      for (const res of d.results || []) {
+        if (window.niroCraftWait.has(res.id)) {
+          const label = window.niroCraftWait.get(res.id);
+          const cm = document.getElementById("recCraftMsg");
+          if (cm) cm.textContent = res.ok ? "✓ " + label + " crafted" : "✕ " + label + " failed: " + (res.error || "unknown error");
+          window.niroCraftWait.delete(res.id);
+        }
       }
       for (const res of d.results || []) {
         if (!waiting.has(res.id)) continue;

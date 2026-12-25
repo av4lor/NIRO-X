@@ -565,6 +565,27 @@ function remoteFor(key) {
   return remotes.get(key);
 }
 
+function postDiscordFile(hookUrl, content, png) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(hookUrl);
+    const boundary = "----NIROX" + crypto.randomBytes(8).toString("hex");
+    const meta = JSON.stringify({ username: "NIRO-X", content, avatar_url: "https://niro-x.onrender.com/NIRO-X_Logo.png" });
+    const head = Buffer.from(
+      "--" + boundary + "\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n" + meta +
+      "\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"niro-x-graphs.png\"\r\nContent-Type: image/png\r\n\r\n"
+    );
+    const tail = Buffer.from("\r\n--" + boundary + "--\r\n");
+    const body = Buffer.concat([head, png, tail]);
+    const req = https.request({
+      hostname: u.hostname, path: u.pathname + u.search, method: "POST",
+      headers: { "Content-Type": "multipart/form-data; boundary=" + boundary, "Content-Length": body.length },
+    }, (resp) => { resp.resume(); resolve(resp.statusCode); });
+    req.on("error", reject);
+    req.setTimeout(15000, () => req.destroy(new Error("Discord timeout")));
+    req.end(body);
+  });
+}
+
 function keyAllowed(key) {
   return !!key && (!!userStates[key] || isValidKeyFormat(key));
 }
@@ -785,7 +806,8 @@ const server = http.createServer(async (req, res) => {
     const st = userStates[key];
     if (!retained(st)) return sendJson(res, 200, { ...blankState(), online: false, keyBound: true, expired: true });
     const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
-    return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
+    const { webhookUrl: _hidden, ...publicState } = st;
+    return sendJson(res, 200, { ...publicState, online: !stale, keyBound: true });
   }
 
   if (pathname.startsWith("/api/remote")) {
@@ -877,6 +899,28 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Not found" });
   }
 
+  if (pathname === "/api/webhook/graph" && req.method === "POST") {
+    const key = getKeyFromReq(req, fullUrl);
+    if (!keyAllowed(key) || !userStates[key]) return sendJson(res, 401, { error: "Invalid dashboard key" });
+    const hook = userStates[key].webhookUrl;
+    if (!hook) return sendJson(res, 400, { error: "No webhook saved yet. Turn the webhook on in the script and let it sync." });
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 8e6) return sendJson(res, 413, { error: "Graph image too large" });
+      chunks.push(chunk);
+    }
+    const png = Buffer.concat(chunks);
+    if (png.length < 8 || !png.subarray(0, 8).equals(PNG_SIG)) return sendJson(res, 400, { error: "Graph must be a PNG" });
+    try {
+      const status = await postDiscordFile(hook, "NIRO-X graphs · " + new Date().toLocaleString("en-US", { timeZone: "UTC" }) + " UTC", png);
+      return sendJson(res, status < 300 ? 200 : 502, { ok: status < 300, status });
+    } catch (e) {
+      return sendJson(res, 502, { error: String(e.message || e) });
+    }
+  }
+
   if ((pathname === "/api/sync" || pathname === "/sync") && req.method === "POST") {
     const data = await readBody(req);
     const key = getKeyFromReq(req, fullUrl, data);
@@ -902,7 +946,9 @@ const server = http.createServer(async (req, res) => {
       const pct = Math.min(100, Math.round((data.pollen / data.capacity) * 100));
       mergedHistory.backpack = [...mergedHistory.backpack, pct].slice(-720);
     }
+    if (typeof data.webhookUrl === "string" && /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\//.test(data.webhookUrl)) prev.webhookUrl = data.webhookUrl;
     const cleanData = { ...data };
+    delete cleanData.webhookUrl;
     delete cleanData.key;
     if (Array.isArray(cleanData.sessionItems)) {
       cleanData.sessionItems = cleanData.sessionItems
