@@ -892,7 +892,7 @@ const server = http.createServer(async (req, res) => {
       if (!recipe) return sendJson(res, 400, { error: "Recipe required" });
       const count = Math.min(500, Math.max(1, Math.floor(Number(body.count) || 1)));
       if (liveQueue(remote).length >= 100) return sendJson(res, 429, { error: "Too many queued changes" });
-      const cmd = { id: crypto.randomBytes(8).toString("hex"), type: "craft", recipe, count, at: Date.now() };
+      const cmd = { id: crypto.randomBytes(8).toString("hex"), type: "craft", recipe, count, doQuests: body.doQuests === true, at: Date.now() };
       remote.queue.push(cmd);
       return sendJson(res, 200, { ok: true, id: cmd.id });
     }
@@ -921,6 +921,22 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  const extraRoutes = { "/accounts": "account", "/logs/batch_new": "logs", "/inventory": "inventory", "/hive-state": "hive", "/macro-stats": "macro", "/sticker-index": "stickers", "/graph": "graph" };
+  if (extraRoutes[pathname] && req.method === "POST") {
+    const data = await readBody(req);
+    const key = getKeyFromReq(req, fullUrl, data);
+    if (!keyAllowed(key)) return sendJson(res, 401, { error: "Invalid dashboard key" });
+    if (!userStates[key]) userStates[key] = blankState();
+    const field = extraRoutes[pathname];
+    if (field === "logs") {
+      const incoming = Array.isArray(data) ? data : Array.isArray(data.logs) ? data.logs : [];
+      userStates[key].logs = [...(userStates[key].logs || []), ...incoming].slice(-200);
+    } else {
+      userStates[key][field] = data[field] !== undefined ? data[field] : data;
+    }
+    userStates[key].updatedAt = Date.now();
+    return sendJson(res, 200, { ok: true });
+  }
   if ((pathname === "/api/sync" || pathname === "/sync") && req.method === "POST") {
     const data = await readBody(req);
     const key = getKeyFromReq(req, fullUrl, data);
